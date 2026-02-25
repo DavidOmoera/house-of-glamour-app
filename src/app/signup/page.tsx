@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/logo";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -14,6 +15,7 @@ import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, Au
 import { doc, setDoc, serverTimestamp, type Firestore } from "firebase/firestore";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
+import { Eye, EyeOff } from "lucide-react";
 
 const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => {
     const userRef = doc(firestore, 'users', user.uid);
@@ -46,6 +48,7 @@ export default function SignupPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
@@ -71,20 +74,23 @@ export default function SignupPage() {
     const displayName = formData.get('displayName') as string;
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
+    const confirmPassword = formData.get('confirmPassword') as string;
     
-    if (!displayName || !email || !password) {
+    if (!displayName || !email || !password || !confirmPassword) {
         toast({ title: "Please fill all fields.", variant: "destructive" });
         return;
+    }
+
+    if (password !== confirmPassword) {
+      toast({ title: "Passwords do not match.", variant: "destructive" });
+      return;
     }
 
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName });
       
-      // The onAuthStateChanged listener in FirebaseProvider will handle user state,
-      // but to ensure the profile is created with the latest data, we can use the user from the credential.
       const user = userCredential.user;
-      // We need to create a new object for the profile creation as displayName is now set
       const profileUser = { ...user, displayName };
 
       createUserProfileDocument(firestore, profileUser as FirebaseUser);
@@ -127,9 +133,33 @@ export default function SignupPage() {
                     <Label htmlFor="email">Email</Label>
                     <Input id="email" name="email" type="email" placeholder="m@example.com" required />
                 </div>
-                <div className="grid gap-2">
+                <div className="grid gap-2 relative">
                     <Label htmlFor="password">Password</Label>
-                    <Input id="password" name="password" type="password" required />
+                    <Input id="password" name="password" type={showPassword ? "text" : "password"} required />
+                     <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute bottom-1 right-1 h-7 w-7"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                </div>
+                <div className="grid gap-2 relative">
+                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                    <Input id="confirmPassword" name="confirmPassword" type={showPassword ? "text" : "password"} required />
+                     <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute bottom-1 right-1 h-7 w-7"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
                 </div>
                 <Button type="submit" className="w-full">
                     Create Account
@@ -172,5 +202,3 @@ export default function SignupPage() {
     </div>
   )
 }
-
-    
