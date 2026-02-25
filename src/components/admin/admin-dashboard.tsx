@@ -1,0 +1,257 @@
+
+'use client';
+
+import React, { useState, useMemo } from 'react';
+import { useCollection, useFirestore, useMemoFirebase, type WithId } from '@/firebase';
+import { collection, collectionGroup, query } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { updateUserStatus, updateOrderStatus, deleteProduct } from '@/app/actions/admin';
+
+import { UserProfile, Order, Product, ProductFormData } from '@/lib/types';
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { MoreHorizontal, Loader2, Users, ShoppingCart, Package, Trash2, Edit } from 'lucide-react';
+import { ProductForm } from './product-form';
+
+const statusColors: { [key: string]: string } = {
+  active: 'bg-green-500',
+  blocked: 'bg-red-500',
+};
+
+const orderStatusColors: { [key: string]: string } = {
+  pending: 'bg-yellow-500',
+  processing: 'bg-blue-500',
+  shipped: 'bg-indigo-500',
+  delivered: 'bg-green-500',
+  cancelled: 'bg-red-500',
+  returned: 'bg-gray-500',
+};
+
+
+// Users Management View
+function UsersView() {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const usersQuery = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+  const { data: users, isLoading } = useCollection<UserProfile>(usersQuery);
+
+  const handleStatusChange = async (userId: string, newStatus: 'active' | 'blocked') => {
+    const result = await updateUserStatus(userId, newStatus);
+    if (result.success) {
+      toast({ title: 'Success', description: result.message });
+    } else {
+      toast({ title: 'Error', description: result.message, variant: 'destructive' });
+    }
+  };
+
+  if (isLoading) return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin" /></div>;
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>User</TableHead>
+          <TableHead>Role</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {users?.map(user => (
+          <TableRow key={user.id}>
+            <TableCell>
+              <div className="font-medium">{user.displayName}</div>
+              <div className="text-sm text-muted-foreground">{user.email}</div>
+            </TableCell>
+            <TableCell><Badge variant={user.role === 'admin' ? 'destructive' : 'secondary'}>{user.role}</Badge></TableCell>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <span className={`h-2 w-2 rounded-full ${statusColors[user.status]}`}></span>
+                <span>{user.status}</span>
+              </div>
+            </TableCell>
+            <TableCell className="text-right">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  {user.status === 'active' ? (
+                    <DropdownMenuItem onClick={() => handleStatusChange(user.id, 'blocked')}>Block</DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem onClick={() => handleStatusChange(user.id, 'active')}>Unblock</DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+// Order Management View
+function OrdersView() {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const ordersQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'orders')), [firestore]);
+  const { data: orders, isLoading } = useCollection<WithId<Order>>(ordersQuery);
+
+  const usersQuery = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+  const { data: users } = useCollection<UserProfile>(usersQuery);
+  const userMap = useMemo(() => new Map(users?.map(u => [u.id, u.email])), [users]);
+
+  const handleStatusChange = async (userId: string, orderId: string, newStatus: string) => {
+    const result = await updateOrderStatus(userId, orderId, newStatus);
+    if (result.success) {
+      toast({ title: 'Success', description: result.message });
+    } else {
+      toast({ title: 'Error', description: result.message, variant: 'destructive' });
+    }
+  };
+
+  if (isLoading) return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin" /></div>;
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Order ID</TableHead>
+          <TableHead>Customer</TableHead>
+          <TableHead>Date</TableHead>
+          <TableHead>Total</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {orders?.map(order => (
+          <TableRow key={order.id}>
+            <TableCell className="font-mono text-xs">{order.id}</TableCell>
+            <TableCell>{userMap.get(order.userId) || 'N/A'}</TableCell>
+            <TableCell>{order.orderDate.toDate().toLocaleDateString()}</TableCell>
+            <TableCell>£{order.totalAmount.toFixed(2)}</TableCell>
+            <TableCell>
+               <Select
+                  defaultValue={order.orderStatus}
+                  onValueChange={(newStatus) => handleStatusChange(order.userId, order.id, newStatus)}
+                >
+                  <SelectTrigger className="w-[150px]">
+                    <div className="flex items-center gap-2">
+                       <span className={`h-2 w-2 rounded-full ${orderStatusColors[order.orderStatus]}`}></span>
+                       <SelectValue />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {['pending', 'processing', 'shipped', 'delivered', 'cancelled', 'returned'].map(status => (
+                      <SelectItem key={status} value={status}>
+                        <div className="flex items-center gap-2">
+                          <span className={`h-2 w-2 rounded-full ${orderStatusColors[status]}`}></span>
+                          <span>{status}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+// Product Management View
+function ProductsView() {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const productsQuery = useMemoFirebase(() => collection(firestore, 'products'), [firestore]);
+  const { data: products, isLoading } = useCollection<WithId<Product>>(productsQuery);
+  const [isFormOpen, setFormOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<WithId<Product> | null>(null);
+
+  const handleDelete = async (productId: string) => {
+    if (!confirm('Are you sure you want to delete this product?')) return;
+    const result = await deleteProduct(productId);
+     if (result.success) {
+      toast({ title: 'Success', description: result.message });
+    } else {
+      toast({ title: 'Error', description: result.message, variant: 'destructive' });
+    }
+  }
+
+  if (isLoading) return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin" /></div>;
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4">
+        <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={() => setSelectedProduct(null)}>Create Product</Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[625px]">
+            <DialogHeader>
+              <DialogTitle>{selectedProduct ? 'Edit Product' : 'Create New Product'}</DialogTitle>
+            </DialogHeader>
+            <ProductForm product={selectedProduct} onFinished={() => setFormOpen(false)} />
+          </DialogContent>
+        </Dialog>
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Product</TableHead>
+            <TableHead>Category</TableHead>
+            <TableHead>Price</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {products?.map(product => (
+            <TableRow key={product.id}>
+              <TableCell>{product.name}</TableCell>
+              <TableCell><Badge variant="outline">{product.category}</Badge></TableCell>
+              <TableCell>{product.price}</TableCell>
+              <TableCell className="text-right">
+                <Button variant="ghost" size="icon" onClick={() => { setSelectedProduct(product); setFormOpen(true); }}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(product.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+
+export default function AdminDashboard() {
+  return (
+    <Tabs defaultValue="users">
+      <TabsList className="grid w-full grid-cols-3">
+        <TabsTrigger value="users"><Users className="mr-2" />Users</TabsTrigger>
+        <TabsTrigger value="orders"><ShoppingCart className="mr-2" />Orders</TabsTrigger>
+        <TabsTrigger value="products"><Package className="mr-2" />Products</TabsTrigger>
+      </TabsList>
+      <TabsContent value="users" className="mt-6">
+        <UsersView />
+      </TabsContent>
+      <TabsContent value="orders" className="mt-6">
+        <OrdersView />
+      </TabsContent>
+      <TabsContent value="products" className="mt-6">
+        <ProductsView />
+      </TabsContent>
+    </Tabs>
+  );
+}

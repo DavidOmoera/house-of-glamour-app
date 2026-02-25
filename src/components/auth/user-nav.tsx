@@ -1,8 +1,9 @@
+
 "use client"
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LogOut, User as UserIcon } from "lucide-react"
+import { LogOut, User as UserIcon, Shield } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,9 +19,11 @@ import { useUser, useAuth } from "@/firebase"
 import { signOut } from "firebase/auth"
 import { useToast } from "@/hooks/use-toast"
 import { Skeleton } from "../ui/skeleton"
+import { useAdmin } from "@/hooks/use-admin"
 
 export function UserNav() {
   const { user, isUserLoading } = useUser();
+  const { isAdmin, isLoading: isAdminLoading } = useAdmin();
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -36,7 +39,7 @@ export function UserNav() {
     }
   }
 
-  if (isUserLoading) {
+  if (isUserLoading || isAdminLoading) {
     return <Skeleton className="h-8 w-8 rounded-full" />
   }
 
@@ -69,8 +72,19 @@ export function UserNav() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          {isAdmin && (
+            <DropdownMenuItem asChild>
+              <Link href="/admin">
+                <Shield className="mr-2 h-4 w-4" />
+                Admin
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem asChild>
-            <Link href="/profile">Profile</Link>
+             <Link href="/profile">
+                <UserIcon className="mr-2 h-4 w-4" />
+                Profile
+             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
              <Link href="/orders">Order History</Link>
@@ -88,5 +102,3 @@ export function UserNav() {
     </DropdownMenu>
   )
 }
-
-    
