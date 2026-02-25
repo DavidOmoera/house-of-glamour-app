@@ -1,0 +1,326 @@
+/**
+ * This ruleset enforces a hybrid security model for the Glamour Atelier application.
+ * It combines strict user-ownership for personal data with a role-based access
+ * control (RBAC) system for administrators.
+ *
+ * Core Philosophy:
+ * - User data is private by default. Users can only access documents within their
+ *   own data tree (e.g., their orders, inquiries, cart).
+ * - Administrative access is granted based on a user's UID existing in a dedicated
+ *   '/roles_admin' collection, allowing admins to manage products, users, and orders.
+ * - Public data, such as product catalogs and courses, is globally readable to
+ *   facilitate browsing for all users, including those not logged in.
+ *
+ * Data Structure:
+ * - All user-specific, private data is nested under the path /users/{userId}/. This
+ *   includes collections like 'orders', 'bespokeInquiries', 'enrollments', and the
+ *   user's 'cart'. This structure makes ownership-based security rules simple and performant.
+ * - Publicly readable data (e.g., 'products', 'collections', 'courses') are stored
+ *   as top-level collections.
+ * - A top-level '/roles_admin/{adminId}' collection serves as a lookup table to identify
+ *   users with administrative privileges.
+ *
+ * Key Security Decisions:
+ * - User Enumeration is Prevented: Non-administrative users cannot list the contents
+ *   of the top-level '/users' collection.
+ * - Admin Role Secrecy: The '/roles_admin' collection is not readable or listable by any
+ *   client-side request to prevent enumeration of administrators.
+ * - Authorization over Validation: In this prototyping stage, rules focus strictly on
+ *   "who" can access "what". Data shape and type validation are omitted to allow for
+ *   rapid development, except for fields critical to relational integrity (e.g., 'userId').
+ * - Structural Segregation: Private data (e.g., user orders) and public data (e.g., products)
+ *   are stored in separate collections. This makes security for list operations safer
+ *   and more efficient than filtering a single collection with a 'published' flag.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+
+    /**
+     * Returns true if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Returns true if the current request is from an unauthenticated user.
+     */
+    function isAnonymous() {
+      return request.auth == null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the foundation of the user-ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if the user has administrative privileges by verifying their
+     * UID exists in the 'roles_admin' collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * Verifies that a document already exists.
+     * Used in update/delete operations to prevent acting on non-existent data.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Validates that an incoming 'userId' field on a new document matches the
+     * authenticated user's UID. Enforces relational integrity on creation.
+     */
+    function isCreatingOwnContent(userId) {
+      return isOwner(userId) && request.resource.data.userId == userId;
+    }
+
+    /**
+     * Enforces that the 'userId' field on a document cannot be changed during an update.
+     */
+    function isUserIdImmutable() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+    /**
+     * @description
+     *   Manages user profiles. A user can create their own profile upon signup,
+     *   read and update their own data, and delete their own account.
+     *   Administrators can read and update any user's profile (e.g., to block or
+     *   change a role) but cannot list all users from the client.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user with UID 'user123' creating their own
+     *   profile document at `/users/user123`.
+     * @deny (list) A regular user attempting to list all documents in the `/users` collection.
+     * @principle Restricts access to a user's own data tree and enables self-service
+     *   account creation. Prevents user enumeration by non-admins.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && request.resource.data.id == resource.data.id;
+      allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
+
+      /**
+       * @description
+       *   Records bespoke design inquiries. Users can manage their own inquiries.
+       *   Admins can read and update all inquiries for processing.
+       * @path /users/{userId}/bespokeInquiries/{inquiryId}
+       * @allow (create) User 'user123' creating an inquiry at `/users/user123/bespokeInquiries/new_inquiry`.
+       * @deny (get) User 'user456' attempting to read an inquiry at `/users/user123/bespokeInquiries/some_inquiry`.
+       * @principle Enforces document ownership within a user's private data subcollection.
+       */
+      match /bespokeInquiries/{inquiryId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isCreatingOwnContent(userId);
+        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
+      }
+
+      /**
+       * @description
+       *   Stores consultation bookings. Users can manage their own bookings.
+       *   Admins can read and update all bookings.
+       * @path /users/{userId}/consultationBookings/{bookingId}
+       * @allow (update) User 'user123' updating their own booking at `/users/user123/consultationBookings/booking_abc`.
+       * @deny (list) User 'user456' attempting to list bookings for user 'user123'.
+       * @principle Enforces document ownership within a user's private data subcollection.
+       */
+      match /consultationBookings/{bookingId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isCreatingOwnContent(userId);
+        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
+      }
+
+      /**
+       * @description
+       *   Tracks course enrollments. Users can manage their own enrollments.
+       *   Admins can read and update all enrollments.
+       * @path /users/{userId}/enrollments/{enrollmentId}
+       * @allow (get) User 'user123' reading their enrollment record.
+       * @deny (get) User 'user456' attempting to read user 'user123's enrollment.
+       * @principle Enforces document ownership within a user's private data subcollection.
+       */
+      match /enrollments/{enrollmentId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isCreatingOwnContent(userId);
+        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
+      }
+
+      /**
+       * @description
+       *   Contains customer orders. Users can only view their own orders.
+       *   Admins can read and update all orders to manage fulfillment.
+       * @path /users/{userId}/orders/{orderId}
+       * @allow (get) An admin reading an order at `/users/user123/orders/order_xyz`.
+       * @deny (get) User 'user456' attempting to read order 'order_xyz' belonging to user 'user123'.
+       * @principle Enforces document ownership within a user's private data subcollection.
+       */
+      match /orders/{orderId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isCreatingOwnContent(userId);
+        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow delete: if false; // Orders should generally not be deleted by users or admins.
+
+        /**
+         * @description
+         *   Details items within an order. Access is inherited from the parent order.
+         * @path /users/{userId}/orders/{orderId}/lineItems/{lineItemId}
+         * @allow (list) User 'user123' listing items for their own order.
+         * @deny (list) User 'user456' attempting to list items for an order belonging to 'user123'.
+         * @principle Inherits ownership rules from the parent document's path.
+         */
+        match /lineItems/{lineItemId} {
+          allow get, list: if isOwner(userId) || isAdmin();
+          allow create: if isOwner(userId) && request.resource.data.orderId == orderId;
+          allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && request.resource.data.orderId == resource.data.orderId;
+          allow delete: if false; // Line items should not be deleted independently from an order.
+        }
+      }
+
+      /**
+       * @description
+       *   A user's shopping cart. This is a singleton document. Only the owner can
+       *   interact with their cart. Admins do not have access.
+       * @path /users/{userId}/cart
+       * @allow (update) User 'user123' updating their cart document at `/users/user123/cart`.
+       * @deny (get) An admin attempting to read a user's cart.
+       * @principle Enforces strict, non-delegable ownership for highly private data.
+       */
+      match /cart {
+        allow get: if isOwner(userId);
+        allow list: if false; // This is a document, not a collection.
+        allow create: if isCreatingOwnContent(userId);
+        allow update: if isOwner(userId) && isExistingDoc() && isUserIdImmutable();
+        allow delete: if isOwner(userId) && isExistingDoc();
+
+        /**
+         * @description
+         *   Items within a user's shopping cart. Only the cart owner can modify them.
+         * @path /users/{userId}/cart/lineItems/{lineItemId}
+         * @allow (create) User 'user123' adding an item to their cart.
+         * @deny (delete) User 'user456' attempting to remove an item from user 'user123's cart.
+         * @principle Inherits strict ownership rules from the parent document's path.
+         */
+        match /lineItems/{lineItemId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.cartId == userId;
+          allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.cartId == resource.data.cartId;
+          allow delete: if isOwner(userId) && isExistingDoc();
+        }
+      }
+    }
+
+    /**
+     * @description
+     *   Lookup collection for admin roles. This collection should not be readable
+     *   or writable from the client to protect the list of administrators.
+     *   It is only used by other security rules via `exists()`.
+     * @path /roles_admin/{adminId}
+     * @allow (any) No operations are permitted from the client.
+     * @deny (get) Any user attempting to read `/roles_admin/some_admin_id`.
+     * @principle Secures role-defining data by making it inaccessible to clients.
+     */
+    match /roles_admin/{adminId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description
+     *   Publicly viewable product categories. Readable by anyone.
+     *   Only administrators can manage the collections.
+     * @path /collections/{collectionId}
+     * @allow (get) Any user, signed in or not, reading a collection document.
+     * @deny (create) A regular signed-in user trying to create a new collection.
+     * @principle Provides public read access for catalog data while securing write
+     *   operations for administrators only.
+     */
+    match /collections/{collectionId} {
+      allow get, list: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description
+     *   Publicly viewable product catalog. Readable by anyone.
+     *   Only administrators can manage products.
+     * @path /products/{productId}
+     * @allow (list) Any user, signed in or not, listing all products.
+     * @deny (update) A regular signed-in user trying to change a product's price.
+     * @principle Provides public read access for catalog data while securing write
+     *   operations for administrators only.
+     */
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+
+      /**
+       * @description
+       *   Product images. Publicly readable. Writable only by admins.
+       * @path /products/{productId}/images/{imageId}
+       * @allow (get) Any user viewing an image for a product.
+       * @deny (create) A regular user trying to add an image.
+       * @principle Inherits public-read, admin-write pattern from parent collection.
+       */
+      match /images/{imageId} {
+        allow get, list: if true;
+        allow create: if isAdmin();
+        allow update, delete: if isAdmin() && isExistingDoc();
+      }
+    }
+
+    /**
+     * @description
+     *   Publicly viewable fashion academy courses. Readable by anyone.
+     *   Only administrators can manage courses.
+     * @path /courses/{courseId}
+     * @allow (get) Any user, signed in or not, viewing course details.
+     * @deny (delete) A regular signed-in user trying to delete a course.
+     * @principle Provides public read access for catalog data while securing write
+     *   operations for administrators only.
+     */
+    match /courses/{courseId} {
+      allow get, list: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description
+     *   Stores general contact form inquiries. Anyone can submit (create) an inquiry.
+     *   Logged-in users can read inquiries they submitted.
+     *   Only administrators can list, update, or delete inquiries.
+     * @path /contactInquiries/{inquiryId}
+     * @allow (create) An anonymous user submitting the contact form.
+     * @deny (get) A signed-in user trying to read an inquiry submitted by another user.
+     * @principle Allows open submission while restricting read/manage access to the
+     *   original submitter or an administrator.
+     */
+    match /contactInquiries/{inquiryId} {
+      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if isAnonymous() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+  }
+}

@@ -1,0 +1,904 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Glamour Atelier platform, including customers and administrators. Does not store sensitive authentication data like passwords.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's primary email address.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's preferred display name."
+        },
+        "googleId": {
+          "type": "string",
+          "description": "Unique identifier from Google if the user signed up or logged in via Google. (Relationship: User 1:1 GoogleAuth)"
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL to the user's profile picture.",
+          "format": "uri"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user within the application (e.g., 'customer', 'admin')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the user's account (e.g., 'active', 'blocked')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "displayName",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Collection": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Collection",
+      "type": "object",
+      "description": "Represents a category or collection of fashion items, such as 'Ready-to-Wear' or 'Wedding Guest'.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Collection entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the collection (e.g., 'Ready-to-Wear', 'Wedding Guest', 'Bespoke')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the collection."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to an image representing the collection.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a fashion product offered by Glamour Atelier, including ready-to-wear items and base designs for bespoke commissions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Product entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the product."
+        },
+        "price": {
+          "type": "number",
+          "description": "The price of the product. Applicable for Ready-to-Wear items."
+        },
+        "collectionIds": {
+          "type": "array",
+          "description": "References to Collections this product belongs to. (Relationship: Collection N:N Product)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isBespokeBase": {
+          "type": "boolean",
+          "description": "Indicates if this product serves as a base design or inspiration for bespoke inquiries."
+        },
+        "availableSizes": {
+          "type": "array",
+          "description": "A list of available sizes for the product (e.g., 'S', 'M', 'L', 'Custom').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "material": {
+          "type": "string",
+          "description": "The primary material of the product."
+        },
+        "careInstructions": {
+          "type": "string",
+          "description": "Instructions for caring for the product."
+        },
+        "stockQuantity": {
+          "type": "number",
+          "description": "The number of units currently in stock for ready-to-wear items."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the product was added.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the product details were last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "price",
+        "collectionIds",
+        "isBespokeBase",
+        "availableSizes",
+        "material",
+        "stockQuantity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductImage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProductImage",
+      "type": "object",
+      "description": "Represents an image associated with a specific product.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ProductImage entity."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product this image belongs to. (Relationship: Product 1:N ProductImage)"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "The URL of the product image.",
+          "format": "uri"
+        },
+        "altText": {
+          "type": "string",
+          "description": "Alternative text for the image, for accessibility."
+        },
+        "order": {
+          "type": "number",
+          "description": "The display order of the image for a product."
+        }
+      },
+      "required": [
+        "id",
+        "productId",
+        "imageUrl",
+        "altText",
+        "order"
+      ]
+    },
+    "BespokeInquiry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BespokeInquiry",
+      "type": "object",
+      "description": "Records details of a user's inquiry for a bespoke fashion commission.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the BespokeInquiry entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who submitted the inquiry. (Relationship: User 1:N BespokeInquiry)"
+        },
+        "productInterestId": {
+          "type": "string",
+          "description": "Optional reference to a Product that served as inspiration for the inquiry. (Relationship: Product 1:N BespokeInquiry)"
+        },
+        "occasion": {
+          "type": "string",
+          "description": "The occasion for which the bespoke item is requested."
+        },
+        "stylePreferences": {
+          "type": "string",
+          "description": "Description of the user's style preferences."
+        },
+        "fabricPreferences": {
+          "type": "string",
+          "description": "Description of the user's preferred fabrics or materials."
+        },
+        "budgetRange": {
+          "type": "string",
+          "description": "The estimated budget range for the bespoke item (e.g., '$1000-$2000')."
+        },
+        "deadline": {
+          "type": "string",
+          "description": "The desired completion date for the bespoke item.",
+          "format": "date-time"
+        },
+        "contactMessage": {
+          "type": "string",
+          "description": "Additional message or specific requests from the user."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the bespoke inquiry (e.g., 'pending', 'reviewed', 'contacted', 'closed')."
+        },
+        "submittedAt": {
+          "type": "string",
+          "description": "Timestamp when the inquiry was submitted.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "occasion",
+        "stylePreferences",
+        "contactMessage",
+        "status",
+        "submittedAt"
+      ]
+    },
+    "ConsultationBooking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ConsultationBooking",
+      "type": "object",
+      "description": "Represents a scheduled consultation booking with Glamour Atelier.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ConsultationBooking entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who booked the consultation. (Relationship: User 1:N ConsultationBooking)"
+        },
+        "bookingDateTime": {
+          "type": "string",
+          "description": "The date and time of the scheduled consultation.",
+          "format": "date-time"
+        },
+        "consultationType": {
+          "type": "string",
+          "description": "The type of consultation requested (e.g., 'Bespoke Design', 'Styling Advice', 'Academy Info')."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any specific notes or requests provided by the user for the consultation."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the booking (e.g., 'pending', 'confirmed', 'cancelled', 'completed')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the booking was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the booking was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "bookingDateTime",
+        "consultationType",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Course": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Course",
+      "type": "object",
+      "description": "Defines a course offered by the Glamour Atelier Fashion Academy.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Course entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the course."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the course content and objectives."
+        },
+        "duration": {
+          "type": "string",
+          "description": "The typical duration of the course (e.g., '6 weeks', '3 months')."
+        },
+        "price": {
+          "type": "number",
+          "description": "The enrollment price for the course."
+        },
+        "curriculumOverview": {
+          "type": "string",
+          "description": "An overview or summary of the course curriculum."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date for the next available session of the course.",
+          "format": "date"
+        },
+        "enrollmentStatus": {
+          "type": "string",
+          "description": "The current enrollment status for the course (e.g., 'open', 'closed', 'full')."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to an image representing the course.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "duration",
+        "price",
+        "curriculumOverview",
+        "enrollmentStatus"
+      ]
+    },
+    "Enrollment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Enrollment",
+      "type": "object",
+      "description": "Tracks a user's enrollment in a specific fashion academy course.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Enrollment entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who is enrolled. (Relationship: User 1:N Enrollment)"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Reference to the Course the user is enrolled in. (Relationship: Course 1:N Enrollment)"
+        },
+        "enrollmentDate": {
+          "type": "string",
+          "description": "Timestamp when the user enrolled in the course.",
+          "format": "date-time"
+        },
+        "completionStatus": {
+          "type": "string",
+          "description": "The user's completion status for the course (e.g., 'enrolled', 'in progress', 'completed', 'dropped')."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "description": "The payment status for the course enrollment (e.g., 'paid', 'pending', 'refunded')."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "courseId",
+        "enrollmentDate",
+        "completionStatus",
+        "paymentStatus"
+      ]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a customer order for ready-to-wear products.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Order entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who placed the order. (Relationship: User 1:N Order)"
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "Timestamp when the order was placed.",
+          "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary amount of the order, including taxes and shipping."
+        },
+        "shippingAddress": {
+          "type": "string",
+          "description": "The shipping address for the order."
+        },
+        "billingAddress": {
+          "type": "string",
+          "description": "The billing address associated with the order's payment."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "description": "The current payment status of the order (e.g., 'paid', 'pending', 'failed', 'refunded')."
+        },
+        "orderStatus": {
+          "type": "string",
+          "description": "The current fulfillment status of the order (e.g., 'pending', 'processing', 'shipped', 'delivered', 'cancelled', 'returned')."
+        },
+        "trackingNumber": {
+          "type": "string",
+          "description": "The tracking number for the shipment, if applicable."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the order was created in the system.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the order status or details were last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "orderDate",
+        "totalAmount",
+        "shippingAddress",
+        "billingAddress",
+        "paymentStatus",
+        "orderStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderLineItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OrderLineItem",
+      "type": "object",
+      "description": "Represents a single product item within an order, detailing the quantity and specific attributes at the time of purchase.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the OrderLineItem entity."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to the Order this line item belongs to. (Relationship: Order 1:N OrderLineItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product associated with this line item. (Relationship: Product 1:N OrderLineItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the product ordered."
+        },
+        "priceAtPurchase": {
+          "type": "number",
+          "description": "The price of the product at the moment the order was placed."
+        },
+        "size": {
+          "type": "string",
+          "description": "The size of the product ordered."
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "productId",
+        "quantity",
+        "priceAtPurchase",
+        "size"
+      ]
+    },
+    "Cart": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Cart",
+      "type": "object",
+      "description": "Represents a user's shopping cart, holding items intended for purchase.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Cart entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who owns this cart. (Relationship: User 1:1 Cart)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the cart was created or last became empty.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the cart was last updated (e.g., item added/removed).",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CartLineItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CartLineItem",
+      "type": "object",
+      "description": "Represents a single product item currently in a user's shopping cart.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CartLineItem entity."
+        },
+        "cartId": {
+          "type": "string",
+          "description": "Reference to the Cart this line item belongs to. (Relationship: Cart 1:N CartLineItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product added to the cart. (Relationship: Product 1:N CartLineItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the product in the cart."
+        },
+        "size": {
+          "type": "string",
+          "description": "The selected size of the product in the cart."
+        }
+      },
+      "required": [
+        "id",
+        "cartId",
+        "productId",
+        "quantity",
+        "size"
+      ]
+    },
+    "ContactInquiry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ContactInquiry",
+      "type": "object",
+      "description": "Stores details of general inquiries submitted through the contact form.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ContactInquiry entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Optional reference to the User who submitted the inquiry, if logged in. (Relationship: User 1:N ContactInquiry)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the person submitting the inquiry, if not linked to a user account."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address for response, if not linked to a user account.",
+          "format": "email"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject line of the inquiry."
+        },
+        "message": {
+          "type": "string",
+          "description": "The full message content of the inquiry."
+        },
+        "submittedAt": {
+          "type": "string",
+          "description": "Timestamp when the inquiry was submitted.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The processing status of the inquiry (e.g., 'new', 'in progress', 'resolved')."
+        }
+      },
+      "required": [
+        "id",
+        "message",
+        "submittedAt",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores individual user profiles. Users can read/update their own profile. Only administrators can read and update (e.g., block/unblock) any user's profile. Includes 'role' and 'status' fields for DBAC and account management.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user, corresponding to `request.auth.uid`."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{adminId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Dedicated collection to identify administrative users for DBAC. The existence of a document here (e.g., with a simple 'isAdmin: true' field) grants admin privileges. Only backend processes should modify this collection. Access rules check `exists(/roles_admin/$(request.auth.uid))`.",
+          "params": [
+            {
+              "name": "adminId",
+              "description": "The unique ID of an administrator, corresponding to `request.auth.uid`."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/collections/{collectionId}",
+        "definition": {
+          "entityName": "Collection",
+          "schema": {
+            "$ref": "#/backend/entities/Collection"
+          },
+          "description": "Publicly viewable collection categories (e.g., 'Ready-to-Wear', 'Wedding Guest'). All users can read. Only administrators can create, update, or delete collection entries.",
+          "params": [
+            {
+              "name": "collectionId",
+              "description": "The unique ID of the collection."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Publicly viewable product catalog, including ready-to-wear and bespoke base designs. All users can read. Only administrators can create, update, or delete products.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique ID of the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}/images/{imageId}",
+        "definition": {
+          "entityName": "ProductImage",
+          "schema": {
+            "$ref": "#/backend/entities/ProductImage"
+          },
+          "description": "Images associated with specific products. Publicly readable. Only administrators can create, update, or delete product images.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique ID of the parent product."
+            },
+            {
+              "name": "imageId",
+              "description": "The unique ID of the product image."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/bespokeInquiries/{inquiryId}",
+        "definition": {
+          "entityName": "BespokeInquiry",
+          "schema": {
+            "$ref": "#/backend/entities/BespokeInquiry"
+          },
+          "description": "Records bespoke design inquiries submitted by users. Only the submitting user can read/write their own inquiry. Administrators can read/update all inquiries (via collectionGroup query). The 'userId' is explicitly denormalized in the path for Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user who submitted the inquiry."
+            },
+            {
+              "name": "inquiryId",
+              "description": "The unique ID of the bespoke inquiry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/consultationBookings/{bookingId}",
+        "definition": {
+          "entityName": "ConsultationBooking",
+          "schema": {
+            "$ref": "#/backend/entities/ConsultationBooking"
+          },
+          "description": "Stores consultation bookings made by users. Only the booking user can read/write their own booking. Administrators can read/update all bookings (via collectionGroup query). The 'userId' is explicitly denormalized in the path for Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user who made the booking."
+            },
+            {
+              "name": "bookingId",
+              "description": "The unique ID of the consultation booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/courses/{courseId}",
+        "definition": {
+          "entityName": "Course",
+          "schema": {
+            "$ref": "#/backend/entities/Course"
+          },
+          "description": "Publicly viewable courses offered by the Fashion Academy. All users can read. Only administrators can create, update, or delete courses.",
+          "params": [
+            {
+              "name": "courseId",
+              "description": "The unique ID of the course."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/enrollments/{enrollmentId}",
+        "definition": {
+          "entityName": "Enrollment",
+          "schema": {
+            "$ref": "#/backend/entities/Enrollment"
+          },
+          "description": "Tracks a user's enrollment in a course. Only the enrolled user can read/update their own enrollment status. Administrators can read/update all enrollments (via collectionGroup query). The 'userId' is explicitly denormalized in the path for Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the enrolled user."
+            },
+            {
+              "name": "enrollmentId",
+              "description": "The unique ID of the enrollment record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Represents a customer's order for ready-to-wear products. Only the placing user can read their own order. Administrators can read/update all orders (via collectionGroup query). The 'userId' is explicitly denormalized in the path for Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user who placed the order."
+            },
+            {
+              "name": "orderId",
+              "description": "The unique ID of the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/orders/{orderId}/lineItems/{lineItemId}",
+        "definition": {
+          "entityName": "OrderLineItem",
+          "schema": {
+            "$ref": "#/backend/entities/OrderLineItem"
+          },
+          "description": "Details individual products within an order. Inherits authorization from its parent order. Only the order owner can read these. Administrators can read/update all order line items (via collectionGroup query). 'orderId' is denormalized within the document, and 'userId' from the parent path ensures Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user who owns the parent order."
+            },
+            {
+              "name": "orderId",
+              "description": "The unique ID of the parent order."
+            },
+            {
+              "name": "lineItemId",
+              "description": "The unique ID of the order line item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/cart",
+        "definition": {
+          "entityName": "Cart",
+          "schema": {
+            "$ref": "#/backend/entities/Cart"
+          },
+          "description": "Represents a user's shopping cart. This is a 1:1 relationship with a user. Only the owning user can read/write their cart. 'userId' is explicitly denormalized in the path for Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user who owns the cart."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/cart/lineItems/{lineItemId}",
+        "definition": {
+          "entityName": "CartLineItem",
+          "schema": {
+            "$ref": "#/backend/entities/CartLineItem"
+          },
+          "description": "Details individual products within a user's shopping cart. Inherits authorization from its parent cart. Only the cart owner can read/write these items. 'cartId' is denormalized within the document, and 'userId' from the parent path ensures Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user who owns the parent cart."
+            },
+            {
+              "name": "lineItemId",
+              "description": "The unique ID of the cart line item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/contactInquiries/{inquiryId}",
+        "definition": {
+          "entityName": "ContactInquiry",
+          "schema": {
+            "$ref": "#/backend/entities/ContactInquiry"
+          },
+          "description": "Stores general inquiries from users. Anyone can create an inquiry (logged-in users will have `userId` field, anonymous users will not). Logged-in users can read their own inquiries. Only administrators can read and update all inquiries. The 'userId' (if present) is denormalized within the document for Authorization Independence.",
+          "params": [
+            {
+              "name": "inquiryId",
+              "description": "The unique ID of the contact inquiry."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure for Glamour Atelier prioritizes **Authorization Independence** and **QAPs (Queries are not Filters)** by strategically using hierarchical paths for user-owned data, top-level collections for global public data, and a dedicated collection for administrator roles. \n\n**Authorization Independence:** This is achieved primarily through two mechanisms:\n1.  **Path-Based Ownership Denormalization:** For all user-specific data (e.g., `BespokeInquiry`, `ConsultationBooking`, `Enrollment`, `Order`, `Cart`), documents are nested directly under a user's ID within the `/users/{userId}/` path. For instance, an order is stored at `/users/{userId}/orders/{orderId}`. This implicitly denormalizes the `userId` into the document's path, making authorization rules incredibly simple: `allow read, write: if request.auth.uid == userId;`. This eliminates the need for expensive and complex `get()` calls in security rules to check parent document ownership, thus supporting atomic operations and significantly simplifying rule debugging.\n2.  **Embedded Data for Nested Collections:** For subcollections like `OrderLineItem` (`/users/{userId}/orders/{orderId}/lineItems/{lineItemId}`) or `CartLineItem` (`/users/{userId}/cart/lineItems/{lineItemId}`), the necessary `userId` context is available from the parent path, and the `orderId` or `cartId` is explicitly stored in the line item document. This ensures that a single document read or write operation contains all necessary authorization context, maintaining independence.\n3.  **Global Roles Collection:** An explicit `/roles_admin/{adminId}` collection is used to define administrators. The existence of a document at `/roles_admin/$(request.auth.uid)` directly grants administrative privileges, fulfilling the DBAC principle without relying on custom claims or complex hierarchical lookups.\n\n**QAPs (Queries are not Filters):** This principle ensures that read operations (`list`) are secure and efficient without relying on client-side filtering or server-side rule filtering after data retrieval. This is achieved by:\n1.  **Structural Segregation:** Publicly accessible, global data like `Collections`, `Products`, and `Courses` are placed in top-level collections (`/collections`, `/products`, `/courses`). These collections have security rules that `allow list: true;` for all authenticated and unauthenticated users, as they are intended for public browsing. Administrative actions (create, update, delete) are restricted to authorized admins.\n2.  **User-Specific Pathing for Private Data:** User-owned data collections (e.g., `bespokeInquiries`, `consultationBookings`, `orders`) are nested under `/users/{userId}/`. This automatically scopes `list` operations to the authenticated user, meaning a user can only list their own items. The rule `allow list: if request.auth.uid == userId;` naturally enforces this, making it impossible for a user to query another user's private data.\n3.  **Collection Group Queries for Admin Oversight:** For administrators who need to view *all* instances of user-owned data (e.g., all orders, all bespoke inquiries), the Firestore security rules will grant access to `collectionGroup` queries for these specific subcollections. This is made possible by checking the `roles_admin` collection, e.g., `allow list: if exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));`. This enables an admin to list *all* `orders` across *all* users, for example, satisfying the 'admin page' requirement without compromising individual user data privacy from other non-admin users, and without breaking Auth Independence.\n\n**Admin Page Access:** The admin page functionality (viewing/blocking users, managing products/orders) is fully supported by granting `read` and `write` access to relevant collections (e.g., `/users/{userId}`, `/products/{productId}`, `users/{userId}/orders/{orderId}`) only when `request.auth.uid` matches an entry in `/roles_admin/{adminId}`. This makes rule writing very explicit and auditable.\n\n**Gemini API Key:** The request for auto-generating a Gemini API key is outside the scope of Firestore data structure design. An API key would typically be obtained from Google Cloud Console and stored securely as an environment variable in backend services (e.g., Cloud Functions, App Engine) rather than in Firestore itself for security reasons."
+  }
+}
