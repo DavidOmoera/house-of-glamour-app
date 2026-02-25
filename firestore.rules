@@ -1,5 +1,5 @@
 /**
- * This ruleset enforces a hybrid security model for the Glamour Atelier application.
+ * This ruleset enforces a hybrid security model for the House Of Glamour application.
  * It combines strict user-ownership for personal data with a role-based access
  * control (RBAC) system for administrators.
  *
@@ -236,11 +236,7 @@ service cloud.firestore {
      * @principle Secures role-defining data by making it inaccessible to clients.
      */
     match /roles_admin/{adminId} {
-      allow get: if false;
-      allow list: if false;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow read, write: if false;
     }
 
     /**
@@ -324,3 +320,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

@@ -1,0 +1,176 @@
+'use client';
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from 'next/navigation';
+import { Button } from "@/components/ui/button";
+import Logo from "@/components/logo";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth, useFirestore } from "@/firebase";
+import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, AuthError, updateProfile, type User as FirebaseUser } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp, type Firestore } from "firebase/firestore";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
+
+const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => {
+    const userRef = doc(firestore, 'users', user.uid);
+    const userData = {
+        id: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        profileImageUrl: user.photoURL,
+        role: 'customer',
+        status: 'active',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+
+    setDoc(userRef, userData, { merge: true }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: userRef.path,
+            operation: 'create',
+            requestResourceData: userData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        console.error("Error creating user profile in Firestore:", serverError);
+    });
+};
+
+
+export default function SignupPage() {
+  const loginImage = PlaceHolderImages.find((img) => img.id === 'login-hero');
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleGoogleSignIn = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      createUserProfileDocument(firestore, result.user);
+      toast({ title: "Account created successfully!" });
+      router.push('/');
+    } catch (error) {
+      console.error(error);
+      const authError = error as AuthError;
+      toast({
+        title: "Uh oh! Something went wrong.",
+        description: authError.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleEmailSignUp = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const displayName = formData.get('displayName') as string;
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+    
+    if (!displayName || !email || !password) {
+        toast({ title: "Please fill all fields.", variant: "destructive" });
+        return;
+    }
+
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(userCredential.user, { displayName });
+      
+      // The onAuthStateChanged listener in FirebaseProvider will handle user state,
+      // but to ensure the profile is created with the latest data, we can use the user from the credential.
+      const user = userCredential.user;
+      // We need to create a new object for the profile creation as displayName is now set
+      const profileUser = { ...user, displayName };
+
+      createUserProfileDocument(firestore, profileUser as FirebaseUser);
+
+      toast({ title: "Account created successfully!" });
+      router.push('/');
+    } catch (error) {
+        console.error(error);
+        const authError = error as AuthError;
+        toast({
+            title: "Uh oh! Something went wrong.",
+            description: authError.code === 'auth/email-already-in-use' 
+              ? 'This email is already in use. Please sign in.'
+              : authError.message,
+            variant: "destructive",
+        });
+    }
+  };
+
+  return (
+    <div className="w-full lg:grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-2 xl:min-h-[calc(100vh-4rem)]">
+      <div className="flex items-center justify-center py-12">
+        <div className="mx-auto grid w-[350px] gap-6">
+          <div className="grid gap-2 text-center">
+             <div className="flex justify-center mb-4">
+                <Logo />
+             </div>
+            <h1 className="text-3xl font-bold">Create an Account</h1>
+            <p className="text-balance text-muted-foreground">
+              Enter your details below to create your account.
+            </p>
+          </div>
+          <form onSubmit={handleEmailSignUp}>
+            <div className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="displayName">Display Name</Label>
+                    <Input id="displayName" name="displayName" type="text" placeholder="Jane Doe" required />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" name="email" type="email" placeholder="m@example.com" required />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input id="password" name="password" type="password" required />
+                </div>
+                <Button type="submit" className="w-full">
+                    Create Account
+                </Button>
+            </div>
+          </form>
+           <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                Or sign up with
+                </span>
+            </div>
+          </div>
+          <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
+            Sign up with Google
+          </Button>
+          <div className="mt-4 text-center text-sm">
+            Already have an account?{" "}
+            <Link href="/login" className="underline text-secondary">
+              Sign in
+            </Link>
+          </div>
+        </div>
+      </div>
+      <div className="hidden bg-muted lg:block relative">
+        {loginImage && (
+            <Image
+            src={loginImage.imageUrl}
+            alt={loginImage.description}
+            fill
+            className="object-cover"
+            data-ai-hint={loginImage.imageHint}
+            />
+        )}
+         <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent" />
+      </div>
+    </div>
+  )
+}
+
+    

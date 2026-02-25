@@ -1,12 +1,65 @@
+'use client';
+
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Logo from "@/components/logo";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/firebase";
+import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, AuthError } from 'firebase/auth';
 
 export default function LoginPage() {
   const loginImage = PlaceHolderImages.find((img) => img.id === 'login-hero');
+  const auth = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleGoogleSignIn = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      toast({ title: "Signed in successfully!" });
+      router.push('/');
+    } catch (error) {
+      console.error(error);
+      const authError = error as AuthError;
+      toast({
+        title: "Uh oh! Something went wrong.",
+        description: authError.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleEmailSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+    
+    if (!email || !password) {
+        toast({ title: "Please enter email and password.", variant: "destructive" });
+        return;
+    }
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      toast({ title: "Signed in successfully!" });
+      router.push('/');
+    } catch (error) {
+        console.error(error);
+        const authError = error as AuthError;
+        toast({
+            title: "Uh oh! Something went wrong.",
+            description: authError.message,
+            variant: "destructive",
+        });
+    }
+  };
 
   return (
     <div className="w-full lg:grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-2 xl:min-h-[calc(100vh-4rem)]">
@@ -18,17 +71,40 @@ export default function LoginPage() {
              </div>
             <h1 className="text-3xl font-bold">Welcome Back</h1>
             <p className="text-balance text-muted-foreground">
-              Sign in to access your account and order history.
+              Sign in to access your account.
             </p>
           </div>
-          <div className="grid gap-4">
-            <Button variant="outline" className="w-full">
-              Sign in with Google
-            </Button>
+          <form onSubmit={handleEmailSignIn}>
+            <div className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" name="email" type="email" placeholder="m@example.com" required />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input id="password" name="password" type="password" required />
+                </div>
+                <Button type="submit" className="w-full">
+                    Sign in
+                </Button>
+            </div>
+          </form>
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                Or continue with
+                </span>
+            </div>
           </div>
+          <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
+            Sign in with Google
+          </Button>
           <div className="mt-4 text-center text-sm">
             Don&apos;t have an account?{" "}
-            <Link href="#" className="underline text-secondary">
+            <Link href="/signup" className="underline text-secondary">
               Sign up
             </Link>
           </div>
@@ -49,3 +125,5 @@ export default function LoginPage() {
     </div>
   )
 }
+
+    
