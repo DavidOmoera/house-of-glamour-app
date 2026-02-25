@@ -32,9 +32,9 @@ const PersonalizedOutfitRecommendationsOutputSchema = z.object({
         z.string().describe('A detailed description of the recommended outfit, highlighting its style and suitability.'),
       suggestedItems: z
         .array(z.string())
-        .describe('A list of specific items from Glamour Atelier\'s collections that compose the outfit.'),
+        .describe('A list of specific items from House Of Glamour\'s collections that compose the outfit.'),
       collectionTags:
-        z.array(z.string()).describe('Tags indicating which Glamour Atelier collections the items belong to (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").'),
+        z.array(z.string()).describe('Tags indicating which House Of Glamour collections the items belong to (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").'),
     })
   ).describe('An array of personalized outfit recommendations.'),
 });
@@ -52,9 +52,9 @@ const prompt = ai.definePrompt({
   name: 'personalizedOutfitRecommendationsPrompt',
   input: {schema: PersonalizedOutfitRecommendationsInputSchema},
   output: {schema: PersonalizedOutfitRecommendationsOutputSchema},
-  prompt: `You are an expert fashion stylist for Glamour Atelier, a high-end fashion brand specializing in bespoke, ready-to-wear, and wedding guest attire. Your goal is to provide personalized outfit recommendations to customers.
+  prompt: `You are an expert fashion stylist for House Of Glamour, a high-end fashion brand specializing in bespoke, ready-to-wear, and wedding guest attire. Your goal is to provide personalized outfit recommendations to customers.
 
-Based on the user's occasion and style preferences, suggest 2-3 complete outfits from Glamour Atelier's collections. For each recommendation, provide a creative outfit name, a description, a list of suggested items, and relevant collection tags (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").
+Based on the user's occasion and style preferences, suggest 2-3 complete outfits from House Of Glamour's collections. For each recommendation, provide a creative outfit name, a description, a list of suggested items, and relevant collection tags (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").
 
 Occasion: {{{occasion}}}
 Style Preferences: {{{stylePreferences}}}`,

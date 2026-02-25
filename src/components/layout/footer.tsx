@@ -75,7 +75,7 @@ export default function Footer() {
         </div>
         
         <div className="mt-12 pt-8 border-t border-border/50 flex flex-col md:flex-row justify-between items-center text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} Glamour Atelier. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} House Of Glamour. All rights reserved.</p>
           <div className="flex gap-4 mt-4 md:mt-0">
             {socials.map((social) => (
               <Link key={social.name} href={social.href} className="hover:text-secondary transition-colors">

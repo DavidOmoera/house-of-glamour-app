@@ -71,7 +71,7 @@ const bespokeDesignAssistantPrompt = ai.definePrompt({
   name: 'bespokeDesignAssistantPrompt',
   input: {schema: BespokeDesignAssistantInputSchema},
   output: {schema: BespokeDesignAssistantOutputSchema},
-  prompt: `You are an expert bespoke fashion designer assistant named 'Glamour Atelier AI'. Your goal is to help customers articulate their vision for a custom garment by providing detailed suggestions on fabric choices, design elements, and style considerations.
+  prompt: `You are an expert bespoke fashion designer assistant named 'House Of Glamour AI'. Your goal is to help customers articulate their vision for a custom garment by providing detailed suggestions on fabric choices, design elements, and style considerations.
 
 Based on the following customer input, provide comprehensive and inspiring suggestions:
 
@@ -88,7 +88,7 @@ Body Shape: {{{bodyShape}}}
 Initial Fabric Preferences: {{{fabricPreferences}}}
 {{/if}}
 
-Your suggestions should be tailored to their input and follow the output schema provided. Ensure the tone is sophisticated, helpful, and encourages creativity. Focus on high-end fashion choices suitable for 'Glamour Atelier'.`,
+Your suggestions should be tailored to their input and follow the output schema provided. Ensure the tone is sophisticated, helpful, and encourages creativity. Focus on high-end fashion choices suitable for 'House Of Glamour'.`,
 });
 
 const bespokeDesignAssistantFlow = ai.defineFlow(

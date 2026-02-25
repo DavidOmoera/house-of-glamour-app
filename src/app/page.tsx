@@ -66,7 +66,7 @@ export default function Home() {
         <div className="container mx-auto px-4 grid md:grid-cols-2 gap-12 items-center">
           <div className="flex flex-col items-start text-left">
             <p className="text-secondary font-semibold mb-2">UNLOCK YOUR POTENTIAL</p>
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Glamour Atelier Academy</h2>
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">House Of Glamour Academy</h2>
             <p className="text-muted-foreground mb-8 text-lg">
               Nurture your passion for fashion. Our academy offers expert-led courses to guide you from enthusiast to professional.
             </p>

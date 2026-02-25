@@ -5,7 +5,7 @@ import Header from '@/components/layout/header';
 import Footer from '@/components/layout/footer';
 
 export const metadata: Metadata = {
-  title: 'Glamour Atelier',
+  title: 'House Of Glamour',
   description: 'High-end fashion for the discerning individual.',
   icons: [{ rel: 'icon', url: '/favicon.ico' }],
 };
