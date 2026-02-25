@@ -1,0 +1,92 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Menu, ShoppingBag, X } from 'lucide-react';
+import { useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import Logo from '@/components/logo';
+import { UserNav } from '@/components/auth/user-nav';
+import { cn } from '@/lib/utils';
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+
+const navLinks = [
+  { href: '/collections/all', label: 'Collections' },
+  { href: '/academy', label: 'Fashion Academy' },
+  { href: '/style-assistant', label: 'Style Assistant' },
+  { href: '/contact', label: 'Contact' },
+];
+
+export default function Header() {
+  const pathname = usePathname();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 items-center">
+        <Logo />
+        <nav className="hidden md:flex md:ml-6 gap-6 text-sm font-medium">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                'transition-colors hover:text-secondary',
+                pathname?.startsWith(link.href) ? 'text-secondary' : 'text-muted-foreground'
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="flex flex-1 items-center justify-end gap-4">
+          <Button variant="ghost" size="icon">
+            <ShoppingBag className="h-5 w-5" />
+            <span className="sr-only">Shopping Bag</span>
+          </Button>
+          <UserNav />
+          <div className="md:hidden">
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <Menu className="h-6 w-6" />
+                  <span className="sr-only">Open menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-full">
+                <div className="flex flex-col h-full">
+                  <div className="flex justify-between items-center mb-8">
+                     <Logo />
+                     <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}>
+                       <X className="h-6 w-6" />
+                     </Button>
+                  </div>
+                  <nav className="flex flex-col gap-6 text-lg font-medium">
+                    {navLinks.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={cn(
+                          'transition-colors hover:text-secondary',
+                          pathname?.startsWith(link.href) ? 'text-secondary' : 'text-foreground'
+                        )}
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </nav>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,3 +1,82 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-1",
+      "description": "A glamorous woman in a stunning evening gown, embodying the elegance of Glamour Atelier.",
+      "imageUrl": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWx8ZW58MHx8fHwxNzcyMDMyNTE5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion model"
+    },
+    {
+      "id": "academy-1",
+      "description": "A fashion design studio with sketches and fabric swatches, representing the creative environment of the Fashion Academy.",
+      "imageUrl": "https://images.unsplash.com/photo-1719947348862-a9840862d118?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxmYXNoaW9uJTIwZGVzaWdufGVufDB8fHx8MTc3MjA0MDQzNXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion design"
+    },
+    {
+      "id": "style-assistant-hero",
+      "description": "An abstract, stylish composition of colors and textures, representing the AI Style Assistant.",
+      "imageUrl": "https://images.unsplash.com/photo-1712744629076-a93057e75bc7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxhYnN0cmFjdCUyMGZhc2hpb258ZW58MHx8fHwxNzcyMDQwNDM1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract fashion"
+    },
+    {
+      "id": "rtw-1",
+      "description": "A model wearing a chic and modern ready-to-wear dress.",
+      "imageUrl": "https://images.unsplash.com/photo-1624223237138-21a37e61dec0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxzdHJlZXQlMjBzdHlsZXxlbnwwfHx8fDE3NzE5ODc1MDV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "street style"
+    },
+    {
+      "id": "rtw-2",
+      "description": "A stylish ready-to-wear pantsuit.",
+      "imageUrl": "https://images.unsplash.com/photo-1629850838574-dc25f2eb7829?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxmYXNoaW9uJTIwc3VpdHxlbnwwfHx8fDE3NzIwNDA0MzV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion suit"
+    },
+    {
+      "id": "rtw-3",
+      "description": "Elegant ready-to-wear blouse and skirt combination.",
+      "imageUrl": "https://images.unsplash.com/photo-1760083545495-b297b1690672?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxlbGVnYW50JTIwb3V0Zml0fGVufDB8fHx8MTc3MjA0MDQzNXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "elegant outfit"
+    },
+    {
+      "id": "bespoke-1",
+      "description": "A close-up of intricate bespoke detailing on a custom gown.",
+      "imageUrl": "https://images.unsplash.com/photo-1728782344297-a33f33c3209c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxmYXNoaW9uJTIwZGV0YWlsc3xlbnwwfHx8fDE3NzIwNDA0MzV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion details"
+    },
+    {
+      "id": "bespoke-2",
+      "description": "A unique, custom-made bespoke jacket.",
+      "imageUrl": "https://images.unsplash.com/photo-1765422795793-361d4078dc35?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjdXN0b20lMjBqYWNrZXR8ZW58MHx8fHwxNzcyMDQwNDM1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "custom jacket"
+    },
+    {
+      "id": "bespoke-3",
+      "description": "A flowing bespoke evening dress.",
+      "imageUrl": "https://images.unsplash.com/photo-1771254240476-6a2fb1ee7a0f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxldmVuaW5nJTIwZ293bnxlbnwwfHx8fDE3NzIwNDA0MzV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "evening gown"
+    },
+    {
+      "id": "wedding-1",
+      "description": "A woman in a beautiful dress perfect for a wedding guest.",
+      "imageUrl": "https://images.unsplash.com/photo-1606216836560-25cf33c04b0d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHx3ZWRkaW5nJTIwZ3Vlc3R8ZW58MHx8fHwxNzcyMDQwNDM1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wedding guest"
+    },
+    {
+      "id": "wedding-2",
+      "description": "An elegant cocktail dress for a wedding reception.",
+      "imageUrl": "https://images.unsplash.com/photo-1765229278111-75e6f77ddfde?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxjb2NrdGFpbCUyMGRyZXNzfGVufDB8fHx8MTc3MjA0MDQzNnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cocktail dress"
+    },
+    {
+      "id": "wedding-3",
+      "description": "A sophisticated floral dress for an outdoor wedding.",
+      "imageUrl": "https://images.unsplash.com/photo-1602010069450-0a62034f235c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxmbG9yYWwlMjBkcmVzc3xlbnwwfHx8fDE3NzIwNDA0MzV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "floral dress"
+    },
+    {
+      "id": "login-hero",
+      "description": "A stylish flat lay of fashion accessories.",
+      "imageUrl": "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxmYXNoaW9uJTIwYWNjZXNzb3JpZXN8ZW58MHx8fHwxNzcyMDA5MzA1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion accessories"
+    }
+  ]
 }
