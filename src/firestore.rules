@@ -60,8 +60,8 @@ service cloud.firestore {
       }
     }
     
-    // This explicit rule for the cart sub-collection should resolve the list permission error.
-    match /users/{userId}/cart/{itemId} {
+    // Explicit rule for cart items to allow owners to read and write their own cart.
+    match /users/{userId}/cart/{cartItemId} {
       allow read, write: if request.auth.uid == userId;
     }
 
