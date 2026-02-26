@@ -216,13 +216,13 @@ service cloud.firestore {
       /**
        * @description
        *   A user's shopping cart items. Only the owner can interact with their cart.
-       * @path /users/{userId}/cart/{itemId}
-       * @allow (create) User 'user123' adding an item to their cart.
-       * @deny (delete) User 'user456' attempting to remove an item from user 'user123's cart.
-       * @principle Enforces strict, non-delegable ownership for highly private data.
+       * @path /users/{userId}/cart/{document=**}
+       * @allow (read, write) User 'user123' can read/write any document in their own cart collection.
+       * @deny (read, write) User 'user456' attempting to access items in user 'user123's cart.
+       * @principle Enforces strict, non-delegable ownership for highly private data using a recursive wildcard.
        */
-      match /cart/{itemId} {
-          allow get, list, create, update, delete: if isOwner(userId);
+      match /cart/{document=**} {
+        allow read, write: if isOwner(userId);
       }
     }
 
