@@ -37,10 +37,14 @@ service cloud.firestore {
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isOwner(userId) || isAdmin();
 
-      // Rule for user's cart subcollection.
-      // Allows the owner to list their cart items, and read/write individual items.
-      match /cart/{cartItem} {
-        allow list, read, write: if isOwner(userId);
+      // Allow a user to list the items in their own cart.
+      match /cart {
+        allow list: if isOwner(userId);
+      }
+
+      // Allow a user to create, update, or delete items in their own cart.
+      match /cart/{cartItemId} {
+        allow get, write: if isOwner(userId);
       }
 
       match /bespokeInquiries/{inquiryId} {
@@ -69,7 +73,7 @@ service cloud.firestore {
     }
 
     match /roles_admin/{adminId} {
-      allow get: if isOwner(adminId) || isAdmin();
+      allow get: if isOwner(adminId);
       allow list, create, update, delete: if false;
     }
 
