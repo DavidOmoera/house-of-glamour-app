@@ -238,7 +238,7 @@ function ProductsView() {
 export default function AdminDashboard() {
   return (
     <Tabs defaultValue="users">
-      <TabsList className="grid w-full grid-cols-3">
+      <TabsList className="grid w-full grid-cols-1 md:grid-cols-3">
         <TabsTrigger value="users"><Users className="mr-2" />Users</TabsTrigger>
         <TabsTrigger value="orders"><ShoppingCart className="mr-2" />Orders</TabsTrigger>
         <TabsTrigger value="products"><Package className="mr-2" />Products</TabsTrigger>

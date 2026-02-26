@@ -77,30 +77,30 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 py-4">
-      <div className="grid grid-cols-4 items-center gap-4">
-        <Label htmlFor="name" className="text-right">Name</Label>
-        <div className="col-span-3">
+      <div className="grid gap-2 md:grid-cols-4 md:items-center md:gap-4">
+        <Label htmlFor="name" className="md:text-right">Name</Label>
+        <div className="md:col-span-3">
           <Input id="name" {...register('name')} />
           {errors.name && <p className="text-destructive text-sm mt-1">{errors.name.message}</p>}
         </div>
       </div>
-      <div className="grid grid-cols-4 items-center gap-4">
-        <Label htmlFor="description" className="text-right">Description</Label>
-         <div className="col-span-3">
+      <div className="grid gap-2 md:grid-cols-4 md:items-start md:gap-4">
+        <Label htmlFor="description" className="md:text-right md:mt-2">Description</Label>
+         <div className="md:col-span-3">
           <Textarea id="description" {...register('description')} />
           {errors.description && <p className="text-destructive text-sm mt-1">{errors.description.message}</p>}
         </div>
       </div>
-      <div className="grid grid-cols-4 items-center gap-4">
-        <Label htmlFor="price" className="text-right">Price (£)</Label>
-         <div className="col-span-3">
+      <div className="grid gap-2 md:grid-cols-4 md:items-center md:gap-4">
+        <Label htmlFor="price" className="md:text-right">Price (£)</Label>
+         <div className="md:col-span-3">
             <Input id="price" type="number" step="0.01" {...register('price')} />
             {errors.price && <p className="text-destructive text-sm mt-1">{errors.price.message}</p>}
         </div>
       </div>
-      <div className="grid grid-cols-4 items-center gap-4">
-        <Label htmlFor="category" className="text-right">Category</Label>
-         <div className="col-span-3">
+      <div className="grid gap-2 md:grid-cols-4 md:items-center md:gap-4">
+        <Label htmlFor="category" className="md:text-right">Category</Label>
+         <div className="md:col-span-3">
           <Controller
             name="category"
             control={control}
@@ -120,9 +120,9 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
           {errors.category && <p className="text-destructive text-sm mt-1">{errors.category.message}</p>}
         </div>
       </div>
-       <div className="grid grid-cols-4 items-center gap-4">
-        <Label htmlFor="details" className="text-right">Details</Label>
-         <div className="col-span-3">
+       <div className="grid gap-2 md:grid-cols-4 md:items-start md:gap-4">
+        <Label htmlFor="details" className="md:text-right md:mt-2">Details</Label>
+         <div className="md:col-span-3">
           <Textarea id="details" {...register('details')} placeholder="One detail per line" />
           {errors.details && <p className="text-destructive text-sm mt-1">{errors.details.message}</p>}
         </div>
@@ -153,4 +153,3 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
     </form>
   );
 }
-

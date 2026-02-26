@@ -58,7 +58,7 @@ export default function Header() {
                   <span className="sr-only">Open menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-full">
+              <SheetContent side="right">
                 <div className="flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
                      <Logo />
