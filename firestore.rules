@@ -93,6 +93,33 @@ service cloud.firestore {
       return request.resource.data.userId == resource.data.userId;
     }
 
+    // -------------------------------------------------------------------------
+    // Collection Group Queries
+    // -------------------------------------------------------------------------
+    /**
+     * @description
+     *   Allows administrators to perform collection group queries across all
+     *   users' subcollections. This is essential for admin dashboard features
+     *   like viewing all orders or all inquiries.
+     * @path /{path=**}/{collectionName}/{docId}
+     * @allow (list) An admin listing all documents in the `orders` collection group.
+     * @deny (list) A regular user attempting the same query.
+     * @principle Centralizes admin oversight capabilities for distributed data.
+     */
+    match /{path=**}/orders/{orderId} {
+      allow get, list: if isAdmin();
+    }
+    match /{path=**}/bespokeInquiries/{inquiryId} {
+      allow get, list: if isAdmin();
+    }
+    match /{path=**}/consultationBookings/{bookingId} {
+      allow get, list: if isAdmin();
+    }
+    match /{path=**}/enrollments/{enrollmentId} {
+      allow get, list: if isAdmin();
+    }
+
+
     /**
      * @description
      *   Manages user profiles. A user can create their own profile upon signup,
@@ -123,7 +150,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /bespokeInquiries/{inquiryId} {
-        allow get, list: if isOwner(userId) || isAdmin();
+        allow get, list: if isOwner(userId);
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
@@ -139,7 +166,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /consultationBookings/{bookingId} {
-        allow get, list: if isOwner(userId) || isAdmin();
+        allow get, list: if isOwner(userId);
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
@@ -155,7 +182,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /enrollments/{enrollmentId} {
-        allow get, list: if isOwner(userId) || isAdmin();
+        allow get, list: if isOwner(userId);
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
@@ -171,7 +198,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /orders/{orderId} {
-        allow get, list: if isOwner(userId) || isAdmin();
+        allow get, list: if isOwner(userId);
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if false; // Orders should generally not be deleted by users or admins.
