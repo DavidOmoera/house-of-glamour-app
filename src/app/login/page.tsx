@@ -24,6 +24,7 @@ export default function LoginPage() {
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
     try {
       await signInWithPopup(auth, provider);
       toast({ title: "Signed in successfully!" });
@@ -85,7 +86,12 @@ export default function LoginPage() {
                     <Input id="email" name="email" type="email" placeholder="m@example.com" required />
                 </div>
                 <div className="grid gap-2 relative">
-                    <Label htmlFor="password">Password</Label>
+                    <div className="flex items-center">
+                      <Label htmlFor="password">Password</Label>
+                      <Link href="#" className="ml-auto inline-block text-sm underline">
+                        Forgot your password?
+                      </Link>
+                    </div>
                     <Input id="password" name="password" type={showPassword ? "text" : "password"} required />
                     <Button
                       type="button"

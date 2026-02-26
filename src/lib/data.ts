@@ -1,3 +1,4 @@
+
 export type Product = {
   id: string;
   name: string;
@@ -9,6 +10,8 @@ export type Product = {
   featured?: boolean;
 };
 
+// NOTE: The application now fetches product data directly from the Firestore database.
+// This data is kept here for reference or for seeding the database.
 export const products: Product[] = [
   {
     id: 'rtw-001',

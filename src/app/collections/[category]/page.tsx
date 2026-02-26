@@ -1,6 +1,12 @@
-import { products, Product } from '@/lib/data';
-import ProductCard from '@/components/collections/product-card';
+'use client';
+
+import { useMemo } from 'react';
 import { notFound } from 'next/navigation';
+import { useCollection, useFirestore, useMemoFirebase, type WithId } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import ProductCard from '@/components/collections/product-card';
+import ProductCardSkeleton from '@/components/collections/product-card-skeleton';
+import { Product } from '@/lib/types';
 
 type Category = 'all' | 'bespoke' | 'ready-to-wear' | 'wedding-guest';
 
@@ -25,15 +31,21 @@ const categoryDetails: Record<Category, { title: string; description: string }> 
 
 export default function CollectionPage({ params }: { params: { category: Category } }) {
   const { category } = params;
+  const firestore = useFirestore();
+
+  const productsQuery = useMemoFirebase(() => {
+    const productsCollection = collection(firestore, 'products');
+    if (category === 'all') {
+      return query(productsCollection);
+    }
+    return query(productsCollection, where('category', '==', category));
+  }, [firestore, category]);
+
+  const { data: products, isLoading } = useCollection<WithId<Product>>(productsQuery);
 
   if (!categoryDetails[category]) {
     notFound();
   }
-
-  const filteredProducts =
-    category === 'all'
-      ? products
-      : products.filter((p) => p.category === category);
   
   const { title, description } = categoryDetails[category];
 
@@ -44,25 +56,20 @@ export default function CollectionPage({ params }: { params: { category: Categor
         <p className="text-lg text-muted-foreground max-w-3xl mx-auto">{description}</p>
       </div>
 
-      {filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-          {filteredProducts.map((product) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+        {isLoading ? (
+          Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)
+        ) : products && products.length > 0 ? (
+          products.map((product) => (
             <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-16">
-          <h2 className="text-2xl font-semibold mb-2">Coming Soon</h2>
-          <p className="text-muted-foreground">New pieces for this collection are being crafted.</p>
-        </div>
-      )}
+          ))
+        ) : (
+          <div className="col-span-full text-center py-16">
+            <h2 className="text-2xl font-semibold mb-2">Coming Soon</h2>
+            <p className="text-muted-foreground">New pieces for this collection are being crafted.</p>
+          </div>
+        )}
+      </div>
     </div>
   );
-}
-
-export async function generateStaticParams() {
-  const categories = ['all', 'bespoke', 'ready-to-wear', 'wedding-guest'];
-  return categories.map((category) => ({
-    category,
-  }));
 }

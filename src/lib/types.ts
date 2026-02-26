@@ -28,7 +28,20 @@ export interface Order {
 
 export type Product = DataProduct;
 
-export type ProductFormData = Omit<Product, 'id' | 'images'> & {
+export type ProductFormData = Omit<Product, 'id' | 'images' | 'details'> & {
     id?: string;
     images: string[];
+    details: string;
 };
+
+
+export interface CartLineItem {
+    id: string;
+    productId: string;
+    quantity: number;
+    size: string; 
+    // Denormalized product data for easier display in cart
+    name: string;
+    price: string;
+    image: string;
+}

@@ -1,16 +1,29 @@
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { products } from '@/lib/data';
 import ProductCard from '@/components/collections/product-card';
+import { useCollection, useFirestore, useMemoFirebase, type WithId } from '@/firebase';
+import { collection, query, where, limit } from 'firebase/firestore';
+import { type Product } from '@/lib/types';
+import ProductCardSkeleton from '@/components/collections/product-card-skeleton';
+
 
 export default function Home() {
   const heroImage = PlaceHolderImages.find((img) => img.id === 'hero-1');
   const academyImage = PlaceHolderImages.find((img) => img.id === 'academy-1');
-  const featuredProducts = products.filter(p => p.featured).slice(0, 3);
+  
+  const firestore = useFirestore();
+  const productsQuery = useMemoFirebase(
+    () => query(collection(firestore, 'products'), where('featured', '==', true), limit(3)),
+    [firestore]
+  );
+  const { data: featuredProducts, isLoading } = useCollection<WithId<Product>>(productsQuery);
+
 
   return (
     <div className="flex flex-col">
@@ -55,7 +68,8 @@ export default function Home() {
             <p className="text-muted-foreground text-lg">Curated selections from our latest collections.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredProducts.map((product) => (
+            {isLoading && Array.from({ length: 3 }).map((_, i) => <ProductCardSkeleton key={i} />)}
+            {featuredProducts?.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
@@ -113,5 +127,3 @@ export default function Home() {
     </div>
   );
 }
-
-    

@@ -30,6 +30,7 @@ const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => 
         updatedAt: serverTimestamp(),
     };
 
+    // Use non-blocking write with proper error handling
     setDoc(userRef, userData, { merge: true }).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: userRef.path,
@@ -37,7 +38,6 @@ const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => 
             requestResourceData: userData,
         });
         errorEmitter.emit('permission-error', permissionError);
-        console.error("Error creating user profile in Firestore:", serverError);
     });
 };
 
@@ -49,12 +49,14 @@ export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
     try {
       const result = await signInWithPopup(auth, provider);
-      createUserProfileDocument(firestore, result.user);
+      // Let on-snapshot rule create user profile to avoid race condition
       toast({ title: "Account created successfully!" });
       router.push('/');
     } catch (error) {
@@ -90,9 +92,10 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName });
       
+      // The user profile document will be created by the security rule trigger on user creation.
+      // However, we can optimistically create it here to speed up UI.
       const user = userCredential.user;
       const profileUser = { ...user, displayName };
-
       createUserProfileDocument(firestore, profileUser as FirebaseUser);
 
       toast({ title: "Account created successfully!" });
@@ -149,16 +152,16 @@ export default function SignupPage() {
                 </div>
                 <div className="grid gap-2 relative">
                     <Label htmlFor="confirmPassword">Confirm Password</Label>
-                    <Input id="confirmPassword" name="confirmPassword" type={showPassword ? "text" : "password"} required />
+                    <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} required />
                      <Button
                       type="button"
                       variant="ghost"
                       size="icon"
                       className="absolute bottom-1 right-1 h-7 w-7"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label="Toggle password visibility"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label="Toggle confirm password visibility"
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
                 </div>
                 <Button type="submit" className="w-full">

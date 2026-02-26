@@ -3,7 +3,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LogOut, User as UserIcon, Shield } from "lucide-react"
+import { LogOut, User as UserIcon, Shield, Replace } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,11 +28,14 @@ export function UserNav() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const handleLogout = async () => {
+  const handleLogout = async (options: { switchAccount?: boolean } = {}) => {
     try {
       await signOut(auth);
-      toast({ title: "Signed out." });
-      router.push('/');
+      if (!options.switchAccount) {
+        toast({ title: "Signed out." });
+      }
+      router.push(options.switchAccount ? '/login' : '/');
+      router.refresh(); // Force a refresh to ensure state is cleared
     } catch (error) {
       console.error(error);
       toast({ title: "Failed to sign out.", variant: "destructive" });
@@ -89,12 +92,13 @@ export function UserNav() {
           <DropdownMenuItem asChild>
              <Link href="/orders">Order History</Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-             <Link href="/settings">Settings</Link>
-          </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleLogout}>
+        <DropdownMenuItem onClick={() => handleLogout({ switchAccount: true })}>
+          <Replace className="mr-2 h-4 w-4" />
+          <span>Switch account</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => handleLogout()}>
           <LogOut className="mr-2 h-4 w-4" />
           <span>Log out</span>
         </DropdownMenuItem>

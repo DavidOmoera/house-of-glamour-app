@@ -136,7 +136,9 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      // Allow user creation if the user is authenticated and the doc ID matches their UID.
+      // This also implicitly handles creation on first sign-in.
+      allow create: if isOwner(userId);
       allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && request.resource.data.id == resource.data.id;
       allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
 
@@ -150,9 +152,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /bespokeInquiries/{inquiryId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isCreatingOwnContent(userId);
-        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow get, list, create, update: if isOwner(userId);
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
       }
 
@@ -166,9 +166,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /consultationBookings/{bookingId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isCreatingOwnContent(userId);
-        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow get, list, create, update: if isOwner(userId);
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
       }
 
@@ -182,9 +180,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /enrollments/{enrollmentId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isCreatingOwnContent(userId);
-        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow get, list, create, update: if isOwner(userId);
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
       }
 
@@ -198,9 +194,8 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /orders/{orderId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isCreatingOwnContent(userId);
-        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow get, list, create: if isOwner(userId);
+        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc();
         allow delete: if false; // Orders should generally not be deleted by users or admins.
 
         /**
@@ -212,43 +207,22 @@ service cloud.firestore {
          * @principle Inherits ownership rules from the parent document's path.
          */
         match /lineItems/{lineItemId} {
-          allow get, list: if isOwner(userId) || isAdmin();
-          allow create: if isOwner(userId) && request.resource.data.orderId == orderId;
-          allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && request.resource.data.orderId == resource.data.orderId;
+          allow get, list, create: if isOwner(userId);
+          allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc();
           allow delete: if false; // Line items should not be deleted independently from an order.
         }
       }
 
       /**
        * @description
-       *   A user's shopping cart. This is a singleton document. Only the owner can
-       *   interact with their cart. Admins do not have access.
-       * @path /users/{userId}/cart
-       * @allow (update) User 'user123' updating their cart document at `/users/user123/cart`.
-       * @deny (get) An admin attempting to read a user's cart.
+       *   A user's shopping cart items. Only the owner can interact with their cart.
+       * @path /users/{userId}/cart/{itemId}
+       * @allow (create) User 'user123' adding an item to their cart.
+       * @deny (delete) User 'user456' attempting to remove an item from user 'user123's cart.
        * @principle Enforces strict, non-delegable ownership for highly private data.
        */
-      match /cart {
-        allow get: if isOwner(userId);
-        allow list: if false; // This is a document, not a collection.
-        allow create: if isCreatingOwnContent(userId);
-        allow update: if isOwner(userId) && isExistingDoc() && isUserIdImmutable();
-        allow delete: if isOwner(userId) && isExistingDoc();
-
-        /**
-         * @description
-         *   Items within a user's shopping cart. Only the cart owner can modify them.
-         * @path /users/{userId}/cart/lineItems/{lineItemId}
-         * @allow (create) User 'user123' adding an item to their cart.
-         * @deny (delete) User 'user456' attempting to remove an item from user 'user123's cart.
-         * @principle Inherits strict ownership rules from the parent document's path.
-         */
-        match /lineItems/{lineItemId} {
-          allow get, list: if isOwner(userId);
-          allow create: if isOwner(userId) && request.resource.data.cartId == userId;
-          allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.cartId == resource.data.cartId;
-          allow delete: if isOwner(userId) && isExistingDoc();
-        }
+      match /cart/{itemId} {
+          allow get, list, create, update, delete: if isOwner(userId);
       }
     }
 
@@ -265,7 +239,7 @@ service cloud.firestore {
      */
     match /roles_admin/{adminId} {
       allow get: if isOwner(adminId);
-      allow list, write: if false;
+      allow list, create, update, delete: if false;
     }
 
     /**
@@ -280,8 +254,7 @@ service cloud.firestore {
      */
     match /collections/{collectionId} {
       allow get, list: if true;
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow write: if isAdmin();
     }
 
     /**
@@ -296,8 +269,7 @@ service cloud.firestore {
      */
     match /products/{productId} {
       allow get, list: if true;
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow write: if isAdmin();
 
       /**
        * @description
@@ -309,8 +281,7 @@ service cloud.firestore {
        */
       match /images/{imageId} {
         allow get, list: if true;
-        allow create: if isAdmin();
-        allow update, delete: if isAdmin() && isExistingDoc();
+        allow write: if isAdmin();
       }
     }
 
@@ -326,8 +297,7 @@ service cloud.firestore {
      */
     match /courses/{courseId} {
       allow get, list: if true;
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow write: if isAdmin();
     }
 
     /**
@@ -336,16 +306,10 @@ service cloud.firestore {
      *   Logged-in users can read inquiries they submitted.
      *   Only administrators can list, update, or delete inquiries.
      * @path /contactInquiries/{inquiryId}
-     * @allow (create) An anonymous user submitting the contact form.
-     * @deny (get) A signed-in user trying to read an inquiry submitted by another user.
-     * @principle Allows open submission while restricting read/manage access to the
-     *   original submitter or an administrator.
-     */
-    match /contactInquiries/{inquiryId} {
-      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow list: if isAdmin();
-      allow create: if isAnonymous() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
-      allow update, delete: if isAdmin() && isExistingDoc();
+     * @allow (get) if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+     * @allow list: if isAdmin();
+     * @allow create: if true;
+     * @allow update, delete: if isAdmin() && isExistingDoc();
     }
   }
 }
