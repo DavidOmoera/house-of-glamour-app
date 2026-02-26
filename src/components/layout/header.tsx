@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -18,8 +19,9 @@ import { CartSheet } from '../cart/cart-sheet';
 
 const navLinks = [
   { href: '/collections/all', label: 'Collections' },
-  { href: '/academy', label: 'Fashion Academy' },
+  { href: '/bespoke-assistant', label: 'Bespoke Assistant' },
   { href: '/style-assistant', label: 'Style Assistant' },
+  { href: '/academy', label: 'Fashion Academy' },
   { href: '/contact', label: 'Contact' },
 ];
 

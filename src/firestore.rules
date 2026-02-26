@@ -12,20 +12,22 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      // Use get() instead of exists() for collection group queries on roles_admin
+      return isSignedIn() && get(/databases/$(database)/documents/roles_admin/$(request.auth.uid)).data.isAdmin == true;
     }
 
+    // Collection Group Queries for Admin dashboard
     match /{path=**}/orders/{orderId} {
-      allow get, list: if isAdmin();
+      allow list, get: if isAdmin();
     }
     match /{path=**}/bespokeInquiries/{inquiryId} {
-      allow get, list: if isAdmin();
+      allow list, get: if isAdmin();
     }
     match /{path=**}/consultationBookings/{bookingId} {
-      allow get, list: if isAdmin();
+      allow list, get: if isAdmin();
     }
     match /{path=**}/enrollments/{enrollmentId} {
-      allow get, list: if isAdmin();
+      allow list, get: if isAdmin();
     }
 
     match /users/{userId} {
@@ -34,6 +36,12 @@ service cloud.firestore {
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isOwner(userId) || isAdmin();
+
+      // Rule for user's cart subcollection.
+      // Allows the owner to list their cart items, and read/write individual items.
+      match /cart/{cartItem} {
+        allow list, read, write: if isOwner(userId);
+      }
 
       match /bespokeInquiries/{inquiryId} {
         allow read, write: if isOwner(userId) || isAdmin();
@@ -59,14 +67,9 @@ service cloud.firestore {
         }
       }
     }
-    
-    // Explicit rule for cart items to allow owners to read and write their own cart.
-    match /users/{userId}/cart/{cartItemId} {
-      allow read, write: if request.auth.uid == userId;
-    }
 
     match /roles_admin/{adminId} {
-      allow get: if isOwner(adminId);
+      allow get: if isOwner(adminId) || isAdmin();
       allow list, create, update, delete: if false;
     }
 

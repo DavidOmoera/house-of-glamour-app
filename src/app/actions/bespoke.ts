@@ -1,0 +1,59 @@
+
+"use server";
+
+import { bespokeDesignAssistant, BespokeDesignAssistantInput, BespokeDesignAssistantOutput } from "@/ai/flows/bespoke-design-assistant";
+import { z } from "zod";
+
+const InputSchema = z.object({
+  userDescription: z.string().min(10, "Please describe your vision in more detail."),
+  occasion: z.string().min(3, "Please specify the occasion."),
+  preferredStyle: z.string().min(3, "Please describe your preferred style."),
+  colorPreferences: z.string().optional(),
+  bodyShape: z.string().optional(),
+  fabricPreferences: z.string().optional(),
+});
+
+export type BespokeFormState = {
+  message: string;
+  suggestions?: BespokeDesignAssistantOutput;
+  fields?: Record<string, string>;
+};
+
+export async function getBespokeSuggestions(
+  prevState: BespokeFormState,
+  formData: FormData
+): Promise<BespokeFormState> {
+  const validatedFields = InputSchema.safeParse({
+    userDescription: formData.get("userDescription"),
+    occasion: formData.get("occasion"),
+    preferredStyle: formData.get("preferredStyle"),
+    colorPreferences: formData.get("colorPreferences"),
+    bodyShape: formData.get("bodyShape"),
+    fabricPreferences: formData.get("fabricPreferences"),
+  });
+
+  if (!validatedFields.success) {
+    return {
+      message: "Please fill out all required fields with valid information.",
+      fields: {
+        userDescription: formData.get("userDescription") as string,
+        occasion: formData.get("occasion") as string,
+        preferredStyle: formData.get("preferredStyle") as string,
+        colorPreferences: formData.get("colorPreferences") as string,
+        bodyShape: formData.get("bodyShape") as string,
+        fabricPreferences: formData.get("fabricPreferences") as string,
+      },
+    };
+  }
+
+  try {
+    const result = await bespokeDesignAssistant(validatedFields.data as BespokeDesignAssistantInput);
+    if (!result) {
+      return { message: "Sorry, we couldn't generate suggestions at this time. Please try again." };
+    }
+    return { message: "success", suggestions: result };
+  } catch (error) {
+    console.error(error);
+    return { message: "An unexpected error occurred. Please try again later." };
+  }
+}
