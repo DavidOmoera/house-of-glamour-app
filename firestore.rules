@@ -23,7 +23,7 @@
  * Key Security Decisions:
  * - User Enumeration is Prevented: Non-administrative users cannot list the contents
  *   of the top-level '/users' collection.
- * - Admin Role Secrecy: The '/roles_admin' collection is not readable or listable by any
+ * - Admin Role Secrecy: The '/roles_admin' collection is not listable by any
  *   client-side request to prevent enumeration of administrators.
  * - Authorization over Validation: In this prototyping stage, rules focus strictly on
  *   "who" can access "what". Data shape and type validation are omitted to allow for
@@ -227,16 +227,18 @@ service cloud.firestore {
 
     /**
      * @description
-     *   Lookup collection for admin roles. This collection should not be readable
+     *   Lookup collection for admin roles. This collection should not be listable
      *   or writable from the client to protect the list of administrators.
+     *   Users can read their own document to check if they are an admin.
      *   It is only used by other security rules via `exists()`.
      * @path /roles_admin/{adminId}
-     * @allow (any) No operations are permitted from the client.
-     * @deny (get) Any user attempting to read `/roles_admin/some_admin_id`.
-     * @principle Secures role-defining data by making it inaccessible to clients.
+     * @allow (get) Any user checking their own admin status document.
+     * @deny (get) Any user attempting to read another user's admin document.
+     * @principle Secures role-defining data by making it inaccessible to clients, except for self-checks.
      */
     match /roles_admin/{adminId} {
-      allow read, write: if false;
+      allow get: if isOwner(adminId);
+      allow list, write: if false;
     }
 
     /**
@@ -320,5 +322,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
