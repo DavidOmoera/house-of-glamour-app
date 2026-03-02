@@ -37,14 +37,8 @@ service cloud.firestore {
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isOwner(userId) || isAdmin();
 
-      // Allow a user to list the items in their own cart.
-      match /cart {
-        allow list: if isOwner(userId);
-      }
-
-      // Allow a user to create, update, or delete items in their own cart.
-      match /cart/{cartItemId} {
-        allow get, write: if isOwner(userId);
+      match /cart/{document=**} {
+        allow read, write: if isOwner(userId);
       }
 
       match /bespokeInquiries/{inquiryId} {
