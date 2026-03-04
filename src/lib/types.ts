@@ -1,3 +1,4 @@
+
 import type { Timestamp } from 'firebase/firestore';
 import type { Product as DataProduct } from '@/lib/data';
 
@@ -19,11 +20,22 @@ export interface Order {
     totalAmount: number;
     shippingAddress: string;
     billingAddress: string;
-    paymentStatus: string;
+    paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
     orderStatus: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
     trackingNumber?: string;
     createdAt: Timestamp;
     updatedAt: Timestamp;
+}
+
+export interface OrderLineItem {
+  id: string;
+  orderId: string;
+  productId: string;
+  quantity: number;
+  priceAtPurchase: string;
+  name: string;
+  image: string;
+  size: string;
 }
 
 export type Product = DataProduct;
@@ -40,7 +52,6 @@ export interface CartLineItem {
     productId: string;
     quantity: number;
     size: string; 
-    // Denormalized product data for easier display in cart
     name: string;
     price: string;
     image: string;

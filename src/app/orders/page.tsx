@@ -7,7 +7,7 @@ import { type Order } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { ShoppingCart, Ban } from 'lucide-react';
+import { ShoppingCart, Ban, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
@@ -99,14 +99,13 @@ export default function OrderHistoryPage() {
                 </Badge>
               </CardHeader>
               <CardContent>
-                {/* In a real app, you would list the line items here */}
-                <p className="text-muted-foreground text-sm">Contains items (details would go here).</p>
+                <p className="text-muted-foreground text-sm">View details to see items in this order.</p>
               </CardContent>
               <Separator />
               <CardFooter className="py-4 flex justify-between items-center">
                 <span className="text-lg font-semibold">Total: £{order.totalAmount.toFixed(2)}</span>
                 <Button variant="ghost" asChild>
-                    <Link href={`/orders/${order.id}`}>View Details</Link>
+                    <Link href={`/orders/${order.id}`}>View Details <ArrowRight className="ml-2 h-4 w-4"/></Link>
                 </Button>
               </CardFooter>
             </Card>

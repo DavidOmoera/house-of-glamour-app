@@ -1,8 +1,8 @@
 
 'use client';
-import { collection, deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, serverTimestamp, setDoc, writeBatch, Timestamp } from 'firebase/firestore';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { type CartLineItem } from '@/lib/types';
+import { type CartLineItem, type OrderLineItem } from '@/lib/types';
 import { useToast } from './use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -85,6 +85,76 @@ export function useCart() {
     const price = parseFloat(item.price.replace('£', ''));
     return acc + price * item.quantity;
   }, 0) ?? 0;
+  
+  const placeOrder = async () => {
+    if (!user || !items || items.length === 0) {
+      toast({ title: 'Your cart is empty.', variant: 'destructive' });
+      return;
+    }
 
-  return { items, isLoading, error, addItem, updateItemQuantity, removeItem, subtotal, itemCount: items?.length ?? 0 };
+    const ordersRef = collection(firestore, 'users', user.uid, 'orders');
+    const newOrderRef = doc(ordersRef);
+
+    const orderData = {
+      id: newOrderRef.id,
+      userId: user.uid,
+      orderDate: Timestamp.now(),
+      totalAmount: subtotal,
+      shippingAddress: 'TBD', // To be collected at a real checkout
+      billingAddress: 'TBD', // To be collected at a real checkout
+      paymentStatus: 'pending',
+      orderStatus: 'pending',
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    };
+
+    try {
+      const batch = writeBatch(firestore);
+      
+      // 1. Set the main order document
+      batch.set(newOrderRef, orderData);
+
+      // 2. Create line items for the order
+      const orderLineItemsRef = collection(newOrderRef, 'lineItems');
+      for (const item of items) {
+        const lineItemRef = doc(orderLineItemsRef);
+        const lineItem: OrderLineItem = {
+          id: lineItemRef.id,
+          orderId: newOrderRef.id,
+          productId: item.productId,
+          quantity: item.quantity,
+          priceAtPurchase: item.price,
+          name: item.name,
+          image: item.image,
+          size: item.size
+        };
+        batch.set(lineItemRef, lineItem);
+      }
+
+      // 3. Delete items from the cart
+      for (const item of items) {
+        const cartItemRef = doc(lineItemsRef, item.id);
+        batch.delete(cartItemRef);
+      }
+
+      // 4. Commit the batch
+      await batch.commit();
+
+      toast({
+        title: 'Order Placed!',
+        description: `Your order #${newOrderRef.id.substring(0, 7)} has been successfully placed.`,
+      });
+
+    } catch (e: any) {
+       console.error("Failed to place order:", e);
+       toast({
+        title: 'Order Failed',
+        description: 'There was an error placing your order. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  }
+
+
+  return { items, isLoading, error, addItem, updateItemQuantity, removeItem, placeOrder, subtotal, itemCount: items?.length ?? 0 };
 }
