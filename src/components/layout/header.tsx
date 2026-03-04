@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, LogIn } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/sheet';
 import { CartSheet } from '../cart/cart-sheet';
 import { ThemeToggle } from '../theme-toggle';
+import { useUser } from '@/firebase';
+import { Separator } from '../ui/separator';
 
 const navLinks = [
   { href: '/collections/all', label: 'Collections' },
@@ -29,6 +31,7 @@ const navLinks = [
 export default function Header() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user } = useUser();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -83,6 +86,19 @@ export default function Header() {
                       </Link>
                     ))}
                   </nav>
+                  <div className="mt-auto pt-6">
+                    <Separator />
+                    <div className="mt-6">
+                      {!user ? (
+                        <Button asChild className="w-full" size="lg" onClick={() => setIsMobileMenuOpen(false)}>
+                          <Link href="/login">
+                            <LogIn className="mr-2" />
+                            Login / Sign Up
+                          </Link>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>
