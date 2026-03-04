@@ -86,10 +86,10 @@ export function useCart() {
     return acc + price * item.quantity;
   }, 0) ?? 0;
   
-  const placeOrder = async () => {
+  const placeOrder = async (): Promise<string | null> => {
     if (!user || !items || items.length === 0) {
       toast({ title: 'Your cart is empty.', variant: 'destructive' });
-      return;
+      return null;
     }
 
     const ordersRef = collection(firestore, 'users', user.uid, 'orders');
@@ -132,8 +132,9 @@ export function useCart() {
       }
 
       // 3. Delete items from the cart
+      const cartRef = collection(firestore, 'users', user.uid, 'cart');
       for (const item of items) {
-        const cartItemRef = doc(lineItemsRef, item.id);
+        const cartItemRef = doc(cartRef, item.id);
         batch.delete(cartItemRef);
       }
 
@@ -144,6 +145,8 @@ export function useCart() {
         title: 'Order Placed!',
         description: `Your order #${newOrderRef.id.substring(0, 7)} has been successfully placed.`,
       });
+      
+      return newOrderRef.id;
 
     } catch (e: any) {
        console.error("Failed to place order:", e);
@@ -152,6 +155,7 @@ export function useCart() {
         description: 'There was an error placing your order. Please try again.',
         variant: 'destructive',
       });
+      return null;
     }
   }
 

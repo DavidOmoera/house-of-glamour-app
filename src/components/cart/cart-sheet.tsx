@@ -1,13 +1,14 @@
 
 'use client';
-import { ShoppingBag, Loader2 } from 'lucide-react';
+import { ShoppingBag, ArrowRight } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-  SheetFooter
+  SheetFooter,
+  SheetClose,
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/use-cart';
@@ -16,18 +17,11 @@ import CartItem from './cart-item';
 import { ScrollArea } from '../ui/scroll-area';
 import { Separator } from '../ui/separator';
 import { useUser } from '@/firebase';
-import { useState } from 'react';
+import Link from 'next/link';
 
 export function CartSheet() {
   const { user } = useUser();
-  const { items, itemCount, subtotal, placeOrder } = useCart();
-  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
-
-  const handlePlaceOrder = async () => {
-    setIsPlacingOrder(true);
-    await placeOrder();
-    setIsPlacingOrder(false);
-  }
+  const { items, itemCount, subtotal } = useCart();
   
   return (
     <Sheet>
@@ -60,18 +54,15 @@ export function CartSheet() {
                   <span>Subtotal</span>
                   <span>£{subtotal.toFixed(2)}</span>
                 </div>
-                <Button className="w-full" size="lg" onClick={handlePlaceOrder} disabled={isPlacingOrder}>
-                  {isPlacingOrder ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Placing Order...
-                    </>
-                  ) : (
-                    'Place Order'
-                  )}
-                </Button>
+                <SheetClose asChild>
+                  <Button asChild className="w-full" size="lg">
+                    <Link href="/checkout">
+                      Proceed to Checkout <ArrowRight className="ml-2 h-4 w-4" />
+                    </Link>
+                  </Button>
+                </SheetClose>
                  <p className="text-xs text-center text-muted-foreground">
-                    This is a simulation. No real payment will be processed.
+                    Shipping and taxes calculated at next step.
                 </p>
               </div>
             </SheetFooter>
