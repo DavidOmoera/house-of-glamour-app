@@ -60,10 +60,10 @@ service cloud.firestore {
           allow delete: if false;
         }
       }
-    }
-
-    match /users/{userId}/cart/{cartItemId} {
-      allow read, write: if isOwner(userId);
+      
+      match /cart/{cartItemId} {
+        allow read, write: if isOwner(userId);
+      }
     }
 
     match /roles_admin/{adminId} {
