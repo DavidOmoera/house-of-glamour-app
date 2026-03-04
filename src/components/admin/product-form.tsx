@@ -76,74 +76,69 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 py-4">
-      <div className="grid gap-2 md:grid-cols-4 md:items-center md:gap-4">
-        <Label htmlFor="name" className="md:text-right">Name</Label>
-        <div className="md:col-span-3">
-          <Input id="name" {...register('name')} />
-          {errors.name && <p className="text-destructive text-sm mt-1">{errors.name.message}</p>}
-        </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-4">
+      <div className="grid gap-2">
+        <Label htmlFor="name">Name</Label>
+        <Input id="name" {...register('name')} />
+        {errors.name && <p className="text-destructive text-sm mt-1">{errors.name.message}</p>}
       </div>
-      <div className="grid gap-2 md:grid-cols-4 md:items-start md:gap-4">
-        <Label htmlFor="description" className="md:text-right md:mt-2">Description</Label>
-         <div className="md:col-span-3">
-          <Textarea id="description" {...register('description')} />
-          {errors.description && <p className="text-destructive text-sm mt-1">{errors.description.message}</p>}
-        </div>
-      </div>
-      <div className="grid gap-2 md:grid-cols-4 md:items-center md:gap-4">
-        <Label htmlFor="price" className="md:text-right">Price (£)</Label>
-         <div className="md:col-span-3">
+      
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid gap-2">
+            <Label htmlFor="price">Price (£)</Label>
             <Input id="price" type="number" step="0.01" {...register('price')} />
             {errors.price && <p className="text-destructive text-sm mt-1">{errors.price.message}</p>}
         </div>
-      </div>
-      <div className="grid gap-2 md:grid-cols-4 md:items-center md:gap-4">
-        <Label htmlFor="category" className="md:text-right">Category</Label>
-         <div className="md:col-span-3">
-          <Controller
-            name="category"
-            control={control}
-            render={({ field }) => (
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ready-to-wear">Ready-to-Wear</SelectItem>
-                  <SelectItem value="bespoke">Bespoke</SelectItem>
-                  <SelectItem value="wedding-guest">Wedding Guest</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          />
-          {errors.category && <p className="text-destructive text-sm mt-1">{errors.category.message}</p>}
-        </div>
-      </div>
-       <div className="grid gap-2 md:grid-cols-4 md:items-start md:gap-4">
-        <Label htmlFor="details" className="md:text-right md:mt-2">Details</Label>
-         <div className="md:col-span-3">
-          <Textarea id="details" {...register('details')} placeholder="One detail per line" />
-          {errors.details && <p className="text-destructive text-sm mt-1">{errors.details.message}</p>}
-        </div>
-      </div>
-      <div className="grid grid-cols-4 items-center gap-4">
-        <Label htmlFor="featured" className="text-right">Featured</Label>
-        <div className="col-span-3 flex items-center">
+        <div className="grid gap-2">
+            <Label htmlFor="category">Category</Label>
             <Controller
-                name="featured"
+                name="category"
                 control={control}
                 render={({ field }) => (
-                    <Checkbox
-                        id="featured"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                    />
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    <SelectItem value="ready-to-wear">Ready-to-Wear</SelectItem>
+                    <SelectItem value="bespoke">Bespoke</SelectItem>
+                    <SelectItem value="wedding-guest">Wedding Guest</SelectItem>
+                    </SelectContent>
+                </Select>
                 )}
             />
+            {errors.category && <p className="text-destructive text-sm mt-1">{errors.category.message}</p>}
         </div>
       </div>
-      <div className="flex justify-end gap-2">
+      
+      <div className="grid gap-2">
+        <Label htmlFor="description">Description</Label>
+        <Textarea id="description" {...register('description')} />
+        {errors.description && <p className="text-destructive text-sm mt-1">{errors.description.message}</p>}
+      </div>
+
+       <div className="grid gap-2">
+        <Label htmlFor="details">Details</Label>
+          <Textarea id="details" {...register('details')} placeholder="One detail per line" />
+          {errors.details && <p className="text-destructive text-sm mt-1">{errors.details.message}</p>}
+      </div>
+
+      <div className="flex items-center gap-2">
+         <Controller
+            name="featured"
+            control={control}
+            render={({ field }) => (
+                <Checkbox
+                    id="featured"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                />
+            )}
+        />
+        <Label htmlFor="featured" className="font-normal">Featured Product</Label>
+      </div>
+
+      <div className="flex justify-end gap-2 pt-4">
         <Button type="button" variant="outline" onClick={onFinished}>Cancel</Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
