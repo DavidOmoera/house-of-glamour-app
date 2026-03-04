@@ -37,8 +37,8 @@ service cloud.firestore {
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isOwner(userId) || isAdmin();
       
-      // Correctly secures the cart subcollection, allowing the owner to read and write.
-      match /cart/{cartItemId} {
+      // Correctly secures the cart subcollection, allowing the owner to read and write all documents within it.
+      match /cart/{document=**} {
         allow read, write: if isOwner(userId);
       }
 

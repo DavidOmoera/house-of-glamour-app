@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCart } from '@/hooks/use-cart';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Clock } from 'lucide-react';
 
 const categoryLabels: Record<Product['category'], string> = {
   'ready-to-wear': 'Ready to Wear',
@@ -98,6 +100,17 @@ export default function ProductDetailPage() {
             <h1 className="text-3xl md:text-4xl font-bold !font-headline">{product.name}</h1>
             <p className="text-3xl text-secondary mt-2">{product.price}</p>
           </div>
+          
+          {product.category === 'bespoke' && (
+            <Alert>
+              <Clock className="h-4 w-4" />
+              <AlertTitle>Made to Order</AlertTitle>
+              <AlertDescription>
+                Bespoke items are crafted specifically for you. Please allow up to 3 weeks for preparation before delivery.
+              </AlertDescription>
+            </Alert>
+          )}
+
           <p className="text-muted-foreground text-lg">{product.description}</p>
           <Button onClick={handleAddToCart} size="lg" disabled={product.category === 'bespoke'}>
             {product.category === 'bespoke' ? 'Inquire for Bespoke' : 'Add to Cart'}
