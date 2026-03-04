@@ -30,18 +30,17 @@ service cloud.firestore {
       allow list, get: if isAdmin();
     }
 
-    // This top-level recursive rule grants a user full read/write access to their own cart subcollection.
-    // This is the definitive fix for the persistent "list" permission error.
-    match /users/{userId}/cart/{document=**} {
-      allow read, write: if request.auth.uid == userId;
-    }
-
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isOwner(userId) || isAdmin();
+      
+      // Correctly secures the cart subcollection, allowing the owner to read and write.
+      match /cart/{cartItemId} {
+        allow read, write: if isOwner(userId);
+      }
 
       match /bespokeInquiries/{inquiryId} {
         allow read, write: if isOwner(userId) || isAdmin();
