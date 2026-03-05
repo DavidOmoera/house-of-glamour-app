@@ -30,36 +30,38 @@ export async function getBespokeSuggestions(
   formData: FormData
 ): Promise<BespokeFormState> {
 
-  const measurements = {
-    bust: formData.get("bust") as string,
-    waist: formData.get("waist") as string,
-    hips: formData.get("hips") as string,
-  };
-
-  const validatedFields = InputSchema.safeParse({
+  const data = {
     userDescription: formData.get("userDescription"),
     occasion: formData.get("occasion"),
     preferredStyle: formData.get("preferredStyle"),
     colorPreferences: formData.get("colorPreferences"),
     bodyShape: formData.get("bodyShape"),
     fabricPreferences: formData.get("fabricPreferences"),
-    measurements: (measurements.bust || measurements.waist || measurements.hips) ? measurements : undefined,
-  });
+    bust: formData.get("bust"),
+    waist: formData.get("waist"),
+    hips: formData.get("hips"),
+  };
+
+  const dataToValidate = {
+    userDescription: data.userDescription,
+    occasion: data.occasion,
+    preferredStyle: data.preferredStyle,
+    colorPreferences: data.colorPreferences || undefined,
+    bodyShape: data.bodyShape || undefined,
+    fabricPreferences: data.fabricPreferences || undefined,
+    measurements: (data.bust || data.waist || data.hips) ? {
+      bust: data.bust || undefined,
+      waist: data.waist || undefined,
+      hips: data.hips || undefined,
+    } : undefined,
+  };
+
+  const validatedFields = InputSchema.safeParse(dataToValidate);
 
   if (!validatedFields.success) {
     return {
       message: "Please fix the errors below.",
-      fields: {
-        userDescription: formData.get("userDescription") as string,
-        occasion: formData.get("occasion") as string,
-        preferredStyle: formData.get("preferredStyle") as string,
-        colorPreferences: formData.get("colorPreferences") as string,
-        bodyShape: formData.get("bodyShape") as string,
-        fabricPreferences: formData.get("fabricPreferences") as string,
-        bust: formData.get("bust") as string,
-        waist: formData.get("waist") as string,
-        hips: formData.get("hips") as string,
-      },
+      fields: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? '')])),
       issues: validatedFields.error.issues.map((issue) => issue.message),
     };
   }
