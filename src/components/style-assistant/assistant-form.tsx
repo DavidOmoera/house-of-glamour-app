@@ -2,15 +2,15 @@
 
 import { useFormStatus } from "react-dom";
 import { useActionState, useEffect, useRef } from "react";
-import { ArrowRight, Bot, Loader, User } from "lucide-react";
+import { ArrowRight, Bot, Loader, User, Clock } from "lucide-react";
 import { getAIRecommendations, FormState } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -91,7 +91,9 @@ export default function AssistantForm() {
             <h2 className="text-3xl font-bold">Your Personalised Recommendations</h2>
             <p className="text-muted-foreground">Here are a few looks our AI stylist has curated for you.</p>
           </div>
-          {state.recommendations.map((rec, index) => (
+          {state.recommendations.map((rec, index) => {
+            const isBespoke = rec.collectionTags.includes('Bespoke');
+            return (
             <Card key={index} className="overflow-hidden">
               <CardHeader className="bg-primary/10">
                 <CardTitle className="flex items-center gap-2">
@@ -109,6 +111,15 @@ export default function AssistantForm() {
                     ))}
                   </ul>
                 </div>
+                {isBespoke && (
+                  <Alert>
+                    <Clock className="h-4 w-4" />
+                    <AlertTitle>Bespoke Item Note</AlertTitle>
+                    <AlertDescription>
+                      Bespoke items are crafted specifically for you. Please allow up to 3 weeks for preparation before delivery.
+                    </AlertDescription>
+                  </Alert>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {rec.collectionTags.map((tag, i) => (
                     <Badge key={i} variant="secondary">{tag}</Badge>
@@ -116,7 +127,7 @@ export default function AssistantForm() {
                 </div>
               </CardContent>
             </Card>
-          ))}
+          )})}
         </div>
       )}
     </div>
