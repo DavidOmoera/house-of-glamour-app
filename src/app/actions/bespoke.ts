@@ -11,6 +11,11 @@ const InputSchema = z.object({
   colorPreferences: z.string().optional(),
   bodyShape: z.string().optional(),
   fabricPreferences: z.string().optional(),
+  measurements: z.object({
+      bust: z.string().optional(),
+      waist: z.string().optional(),
+      hips: z.string().optional(),
+  }).optional(),
 });
 
 export type BespokeFormState = {
@@ -23,6 +28,13 @@ export async function getBespokeSuggestions(
   prevState: BespokeFormState,
   formData: FormData
 ): Promise<BespokeFormState> {
+
+  const measurements = {
+    bust: formData.get("bust") as string,
+    waist: formData.get("waist") as string,
+    hips: formData.get("hips") as string,
+  };
+
   const validatedFields = InputSchema.safeParse({
     userDescription: formData.get("userDescription"),
     occasion: formData.get("occasion"),
@@ -30,6 +42,7 @@ export async function getBespokeSuggestions(
     colorPreferences: formData.get("colorPreferences"),
     bodyShape: formData.get("bodyShape"),
     fabricPreferences: formData.get("fabricPreferences"),
+    measurements: (measurements.bust || measurements.waist || measurements.hips) ? measurements : undefined,
   });
 
   if (!validatedFields.success) {
@@ -42,6 +55,9 @@ export async function getBespokeSuggestions(
         colorPreferences: formData.get("colorPreferences") as string,
         bodyShape: formData.get("bodyShape") as string,
         fabricPreferences: formData.get("fabricPreferences") as string,
+        bust: formData.get("bust") as string,
+        waist: formData.get("waist") as string,
+        hips: formData.get("hips") as string,
       },
     };
   }

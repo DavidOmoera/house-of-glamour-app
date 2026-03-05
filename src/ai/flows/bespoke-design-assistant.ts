@@ -32,6 +32,11 @@ const BespokeDesignAssistantInputSchema = z.object({
     .string()
     .optional()
     .describe("Any initial fabric preferences or dislikes (e.g., natural fibers, silk, velvet, no synthetics)."),
+  measurements: z.object({
+      bust: z.string().optional(),
+      waist: z.string().optional(),
+      hips: z.string().optional(),
+    }).optional().describe("User's measurements (e.g., in inches or cm) for more tailored suggestions."),
 });
 export type BespokeDesignAssistantInput = z.infer<typeof BespokeDesignAssistantInputSchema>;
 
@@ -87,6 +92,13 @@ Body Shape: {{{bodyShape}}}
 {{#if fabricPreferences}}
 Initial Fabric Preferences: {{{fabricPreferences}}}
 {{/if}}
+{{#if measurements}}
+User Measurements (if provided):
+{{#if measurements.bust}} - Bust: {{{measurements.bust}}}{{/if}}
+{{#if measurements.waist}} - Waist: {{{measurements.waist}}}{{/if}}
+{{#if measurements.hips}} - Hips: {{{measurements.hips}}}{{/if}}
+{{/if}}
+
 
 Your suggestions should be tailored to their input and follow the output schema provided. Ensure the tone is sophisticated, helpful, and encourages creativity. Focus on high-end fashion choices suitable for 'House Of Glamour'.`,
 });
@@ -105,5 +117,3 @@ const bespokeDesignAssistantFlow = ai.defineFlow(
     return output;
   }
 );
-
-    

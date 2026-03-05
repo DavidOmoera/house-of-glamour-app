@@ -36,6 +36,7 @@ export default function CartItem({ item }: CartItemProps) {
           {item.name}
         </Link>
         <p className="text-sm text-muted-foreground">{item.price}</p>
+        <p className="text-sm text-muted-foreground">Size: {item.size}</p>
         <div className="mt-2 flex items-center gap-2">
            <Button
             variant="outline"

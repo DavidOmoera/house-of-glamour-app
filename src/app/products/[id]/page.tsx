@@ -20,6 +20,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCart } from '@/hooks/use-cart';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock } from 'lucide-react';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
 
 const categoryLabels: Record<Product['category'], string> = {
   'ready-to-wear': 'Ready to Wear',
@@ -32,6 +36,8 @@ export default function ProductDetailPage() {
   const firestore = useFirestore();
   const { user } = useUser();
   const { addItem } = useCart();
+  const { toast } = useToast();
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
   const productRef = useMemoFirebase(() => doc(firestore, 'products', id), [firestore, id]);
   const { data: product, isLoading } = useDoc<WithId<Product>>(productRef);
@@ -46,8 +52,12 @@ export default function ProductDetailPage() {
 
   const handleAddToCart = () => {
     if (!user) {
-      // Handle not logged in case, maybe redirect to login
+      toast({ title: 'Please sign in to add items to your cart.', variant: 'destructive' });
       return;
+    }
+    if (product.category !== 'bespoke' && !selectedSize) {
+        toast({ title: 'Please select a size.', variant: 'destructive' });
+        return;
     }
     addItem({
       productId: product.id,
@@ -55,7 +65,7 @@ export default function ProductDetailPage() {
       price: product.price,
       image: product.images[0],
       quantity: 1,
-      size: 'M', // Default size, should be selectable in a real app
+      size: selectedSize || 'Custom', 
     });
   };
 
@@ -112,7 +122,24 @@ export default function ProductDetailPage() {
           )}
 
           <p className="text-muted-foreground text-lg">{product.description}</p>
-          <Button onClick={handleAddToCart} size="lg" disabled={product.category === 'bespoke'}>
+          
+          {product.category !== 'bespoke' && product.availableSizes?.length > 0 && (
+              <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Select Size</h3>
+                  <RadioGroup value={selectedSize ?? undefined} onValueChange={setSelectedSize} className="flex flex-wrap gap-2">
+                      {product.availableSizes.map(size => (
+                          <div key={size}>
+                              <RadioGroupItem value={size} id={`size-${size}`} className="sr-only" />
+                              <Label htmlFor={`size-${size}`} className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-md border-2 border-muted bg-popover text-base font-semibold hover:bg-accent peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                  {size}
+                              </Label>
+                          </div>
+                      ))}
+                  </RadioGroup>
+              </div>
+          )}
+
+          <Button onClick={handleAddToCart} size="lg" disabled={product.category !== 'bespoke' && !selectedSize}>
             {product.category === 'bespoke' ? 'Inquire for Bespoke' : 'Add to Cart'}
           </Button>
           <Separator />

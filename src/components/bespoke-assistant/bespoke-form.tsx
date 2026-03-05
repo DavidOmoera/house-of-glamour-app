@@ -2,7 +2,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { useActionState, useEffect, useRef } from "react";
+import React, { useActionState, useEffect, useRef } from "react";
 import { ArrowRight, Bot, Loader, Sparkles, Wand2 } from "lucide-react";
 import { getBespokeSuggestions, BespokeFormState } from "@/app/actions/bespoke";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -92,26 +92,48 @@ export default function BespokeAssistantForm() {
               </div>
             </div>
 
-             <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="colorPreferences" className="text-base">Color Preferences (Optional)</Label>
-                <Input
-                  id="colorPreferences"
-                  name="colorPreferences"
-                  placeholder="e.g., Jewel tones, pastels, avoid yellow"
-                  defaultValue={state.fields?.colorPreferences}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="fabricPreferences" className="text-base">Fabric Preferences (Optional)</Label>
-                <Input
-                  id="fabricPreferences"
-                  name="fabricPreferences"
-                  placeholder="e.g., Silk, lace, natural fibers only"
-                  defaultValue={state.fields?.fabricPreferences}
-                />
-              </div>
-            </div>
+            <Card>
+                <CardHeader className="p-4">
+                    <CardTitle className="text-lg">Additional Details (Optional)</CardTitle>
+                    <CardDescription className="text-sm">Providing these details helps our AI provide more tailored suggestions.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-4 pt-0 space-y-6">
+                     <div className="grid md:grid-cols-3 gap-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="bust">Bust</Label>
+                            <Input id="bust" name="bust" placeholder="e.g., 36in or 91cm" defaultValue={state.fields?.bust}/>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="waist">Waist</Label>
+                            <Input id="waist" name="waist" placeholder="e.g., 28in or 71cm" defaultValue={state.fields?.waist}/>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="hips">Hips</Label>
+                            <Input id="hips" name="hips" placeholder="e.g., 40in or 102cm" defaultValue={state.fields?.hips}/>
+                        </div>
+                    </div>
+                     <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="colorPreferences">Color Preferences</Label>
+                            <Input
+                            id="colorPreferences"
+                            name="colorPreferences"
+                            placeholder="e.g., Jewel tones, pastels, avoid yellow"
+                            defaultValue={state.fields?.colorPreferences}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="fabricPreferences">Fabric Preferences</Label>
+                            <Input
+                            id="fabricPreferences"
+                            name="fabricPreferences"
+                            placeholder="e.g., Silk, lace, natural fibers only"
+                            defaultValue={state.fields?.fabricPreferences}
+                            />
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
             
             <div className="text-center pt-4">
               <SubmitButton />
