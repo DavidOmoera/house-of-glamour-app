@@ -15,6 +15,7 @@ export type FormState = {
     description: string;
     suggestedItems: string[];
     collectionTags: string[];
+    images: string[];
   }[];
   fields?: Record<string, string>;
 };

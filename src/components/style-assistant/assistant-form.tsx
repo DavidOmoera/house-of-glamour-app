@@ -1,8 +1,9 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { useActionState, useEffect, useRef } from "react";
-import { ArrowRight, Bot, Loader, User, Clock } from "lucide-react";
+import { useActionState, useEffect } from "react";
+import Image from 'next/image';
+import { ArrowRight, Bot, Loader, Clock, ImageIcon } from "lucide-react";
 import { getAIRecommendations, FormState } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Skeleton } from "../ui/skeleton";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -30,11 +33,135 @@ function SubmitButton() {
   );
 }
 
+function RecommendationSkeleton() {
+  return (
+    <Card className="overflow-hidden">
+      <Skeleton className="aspect-[3/4] w-full" />
+      <CardHeader>
+        <Skeleton className="h-6 w-1/2" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-5/6" />
+        <div className="space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-4 w-1/2" />
+        </div>
+        <div className="flex gap-2">
+            <Skeleton className="h-6 w-20 rounded-full" />
+            <Skeleton className="h-6 w-24 rounded-full" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ResultsDisplay({ state }: { state: FormState }) {
+  const { pending } = useFormStatus();
+
+  if (pending) {
+    return (
+      <div className="space-y-8 mt-12">
+          <div className="text-center">
+              <h2 className="text-3xl font-bold">Curating Your Looks...</h2>
+              <p className="text-muted-foreground">Our AI stylist is generating outfits and visualizing them for you. This may take a moment.</p>
+          </div>
+          <div className="grid md:grid-cols-1 lg:grid-cols-2 gap-8">
+            <RecommendationSkeleton />
+            <RecommendationSkeleton />
+          </div>
+      </div>
+    );
+  }
+
+  if (state.recommendations) {
+     return (
+        <div className="space-y-8 mt-12">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold">Your Personalised Recommendations</h2>
+            <p className="text-muted-foreground">Here are a few looks our AI stylist has curated for you.</p>
+          </div>
+          <div className="grid md:grid-cols-1 lg:grid-cols-2 gap-8">
+            {state.recommendations.map((rec, index) => {
+              const isBespoke = rec.collectionTags.includes('Bespoke');
+              return (
+              <Card key={index} className="overflow-hidden flex flex-col">
+                {rec.images && rec.images.length > 0 ? (
+                   <Carousel className="w-full relative">
+                    <CarouselContent>
+                      {rec.images.map((imgSrc, i) => (
+                        <CarouselItem key={i}>
+                            <CardContent className="flex aspect-[3/4] items-center justify-center p-0 relative overflow-hidden rounded-t-lg">
+                              <Image
+                                  src={imgSrc}
+                                  alt={`${rec.outfitName} image ${i + 1}`}
+                                  fill
+                                  className="object-cover"
+                                  sizes="(max-width: 1024px) 100vw, 50vw"
+                              />
+                            </CardContent>
+                        </CarouselItem>
+                      ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="absolute left-4" />
+                    <CarouselNext className="absolute right-4" />
+                  </Carousel>
+                ) : (
+                  <div className="aspect-[3/4] bg-muted flex items-center justify-center flex-col gap-2 text-muted-foreground">
+                    <ImageIcon className="w-12 h-12" />
+                    <p>Image generation failed</p>
+                  </div>
+                )}
+                <div className="flex flex-col flex-grow p-6 space-y-4">
+                  <CardHeader className="p-0">
+                    <CardTitle className="flex items-center gap-2">
+                      <Bot className="w-6 h-6 text-secondary" />
+                      <span>{rec.outfitName}</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <div className="space-y-4 flex-grow">
+                    <p className="text-muted-foreground">{rec.description}</p>
+                    <div>
+                      <h4 className="font-semibold mb-2">Suggested Items:</h4>
+                      <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                        {rec.suggestedItems.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    {isBespoke && (
+                      <Alert>
+                        <Clock className="h-4 w-4" />
+                        <AlertTitle>Bespoke Item Note</AlertTitle>
+                        <AlertDescription>
+                          Bespoke items are crafted specifically for you. Please allow up to 3 weeks for preparation before delivery.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+                  <div className="mt-auto pt-4">
+                    <div className="flex flex-wrap gap-2">
+                      {rec.collectionTags.map((tag, i) => (
+                        <Badge key={i} variant="secondary">{tag}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            )})}
+          </div>
+        </div>
+      );
+  }
+
+  return null;
+}
+
+
 export default function AssistantForm() {
   const initialState: FormState = { message: "" };
   const [state, formAction] = useActionState(getAIRecommendations, initialState);
   const { toast } = useToast();
-  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state.message && state.message !== "success") {
@@ -44,16 +171,13 @@ export default function AssistantForm() {
         variant: "destructive",
       });
     }
-    if (state.message === "success") {
-      formRef.current?.reset();
-    }
   }, [state, toast]);
 
   return (
-    <div>
+    <form action={formAction}>
       <Card className="mb-12">
         <CardContent className="p-6">
-          <form ref={formRef} action={formAction} className="space-y-6">
+          <div className="space-y-6">
             <div className="grid md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="occasion" className="text-base">Occasion</Label>
@@ -81,55 +205,12 @@ export default function AssistantForm() {
             <div className="text-center">
               <SubmitButton />
             </div>
-          </form>
+          </div>
         </CardContent>
       </Card>
+      
+      <ResultsDisplay state={state} />
 
-      {state.recommendations && (
-        <div className="space-y-8">
-          <div className="text-center">
-            <h2 className="text-3xl font-bold">Your Personalised Recommendations</h2>
-            <p className="text-muted-foreground">Here are a few looks our AI stylist has curated for you.</p>
-          </div>
-          {state.recommendations.map((rec, index) => {
-            const isBespoke = rec.collectionTags.includes('Bespoke');
-            return (
-            <Card key={index} className="overflow-hidden">
-              <CardHeader className="bg-primary/10">
-                <CardTitle className="flex items-center gap-2">
-                  <Bot className="w-6 h-6 text-secondary" />
-                  <span>{rec.outfitName}</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6 space-y-4">
-                <p className="text-muted-foreground">{rec.description}</p>
-                <div>
-                  <h4 className="font-semibold mb-2">Suggested Items:</h4>
-                  <ul className="list-disc list-inside space-y-1">
-                    {rec.suggestedItems.map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-                {isBespoke && (
-                  <Alert>
-                    <Clock className="h-4 w-4" />
-                    <AlertTitle>Bespoke Item Note</AlertTitle>
-                    <AlertDescription>
-                      Bespoke items are crafted specifically for you. Please allow up to 3 weeks for preparation before delivery.
-                    </AlertDescription>
-                  </Alert>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {rec.collectionTags.map((tag, i) => (
-                    <Badge key={i} variant="secondary">{tag}</Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )})}
-        </div>
-      )}
-    </div>
+    </form>
   );
 }
