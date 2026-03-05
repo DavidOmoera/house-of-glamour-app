@@ -89,19 +89,26 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
 
     const recommendationsWithImages = await Promise.all(
       textOutput.recommendations.map(async (rec) => {
-        // Generate 3 images for each recommendation in parallel.
-        const imagePromises = Array.from({ length: 3 }).map(() => 
-          ai.generate({
-            model: 'googleai/imagen-4.0-fast-generate-001',
-            prompt: `A full-body, high-fashion photograph of a model wearing a complete outfit based on this description: ${rec.description}. The style should be luxurious, elegant, and worthy of a magazine cover, matching the 'House of Glamour' brand. The background should be simple and clean.`,
-            config: {
-              aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
-            }
-          })
-        );
-        
-        const imageResults = await Promise.all(imagePromises);
-        const imageUrls = imageResults.map(res => res.media?.url).filter(Boolean) as string[];
+        let imageUrls: string[] = [];
+        try {
+            // Generate 3 images for each recommendation in parallel.
+            const imagePromises = Array.from({ length: 3 }).map(() => 
+            ai.generate({
+                model: 'googleai/imagen-4.0-fast-generate-001',
+                prompt: `A full-body, high-fashion photograph of a model wearing a complete outfit based on this description: ${rec.description}. The style should be luxurious, elegant, and worthy of a magazine cover, matching the 'House of Glamour' brand. The background should be simple and clean.`,
+                config: {
+                aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
+                }
+            })
+            );
+            
+            const imageResults = await Promise.all(imagePromises);
+            imageUrls = imageResults.map(res => res.media?.url).filter(Boolean) as string[];
+        } catch (error) {
+            console.error(`Image generation failed for recommendation "${rec.outfitName}":`, error);
+            // If image generation fails, we still want to return the text recommendation.
+            // So we just leave imageUrls as an empty array.
+        }
 
         return {
           ...rec,
