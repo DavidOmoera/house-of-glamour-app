@@ -54,7 +54,7 @@ export default function Home() {
             </Button>
             <Button asChild size="lg" variant="outline" className="bg-background/20 backdrop-blur-sm border-primary-foreground/50 hover:bg-background/30">
               <Link href="/style-assistant">
-                AI Style Assistant <Sparkles className="ml-2" />
+                Doam AI Style Assistant <Sparkles className="ml-2" />
               </Link>
             </Button>
           </div>
@@ -117,7 +117,7 @@ export default function Home() {
               </p>
               <Button asChild size="lg" variant="secondary">
                 <Link href="/style-assistant">
-                  Try the Style Assistant <ArrowRight className="ml-2" />
+                  Try the Doam AI Style Assistant <ArrowRight className="ml-2" />
                 </Link>
               </Button>
             </CardContent>

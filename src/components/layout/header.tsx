@@ -23,7 +23,7 @@ import { Separator } from '../ui/separator';
 const navLinks = [
   { href: '/collections/all', label: 'Collections' },
   { href: '/bespoke-assistant', label: 'Bespoke Assistant' },
-  { href: '/style-assistant', label: 'Style Assistant' },
+  { href: '/style-assistant', label: 'Doam AI Style Assistant' },
   { href: '/academy', label: 'Fashion Academy' },
   { href: '/contact', label: 'Contact' },
 ];
