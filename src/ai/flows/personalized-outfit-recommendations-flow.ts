@@ -101,7 +101,7 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
         );
         
         const imageResults = await Promise.all(imagePromises);
-        const imageUrls = imageResults.map(res => res.media.url).filter(Boolean) as string[];
+        const imageUrls = imageResults.map(res => res.media?.url).filter(Boolean) as string[];
 
         return {
           ...rec,

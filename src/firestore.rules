@@ -52,6 +52,10 @@ service cloud.firestore {
       match /enrollments/{enrollmentId} {
         allow read, write: if isOwner(userId) || isAdmin();
       }
+      
+      match /savedCreations/{creationId} {
+        allow read, write: if isOwner(userId);
+      }
 
       match /orders/{orderId} {
         allow read, create: if isOwner(userId) || isAdmin();

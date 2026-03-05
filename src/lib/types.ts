@@ -1,6 +1,7 @@
-
 import type { Timestamp } from 'firebase/firestore';
 import type { Product as DataProduct } from '@/lib/data';
+import { PersonalizedOutfitRecommendationsInput } from '@/ai/flows/personalized-outfit-recommendations-flow';
+import { Recommendation } from '@/app/actions/ai';
 
 export interface UserProfile {
   id: string;
@@ -67,4 +68,12 @@ export interface CartLineItem {
     name: string;
     price: string;
     image: string;
+}
+
+export interface SavedCreation {
+    id: string;
+    userId: string;
+    originalPrompt: PersonalizedOutfitRecommendationsInput;
+    recommendation: Recommendation;
+    createdAt: Timestamp;
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { ArrowRight, Bot, Loader, Clock, ImageIcon } from "lucide-react";
-import { getAIRecommendations, FormState } from "@/app/actions/ai";
+import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save } from "lucide-react";
+import { getAIRecommendations, FormState, Recommendation } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Skeleton } from "../ui/skeleton";
+import { useUser } from "@/firebase";
+import { saveCreation } from "@/app/actions/creations";
+import { PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -53,6 +57,40 @@ function RecommendationSkeleton() {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function SaveButton({ originalInput, recommendation }: { originalInput: PersonalizedOutfitRecommendationsInput, recommendation: Recommendation }) {
+  const { user } = useUser();
+  const { toast } = useToast();
+  const [isSaving, setIsSaving] =
+   React.useState(false);
+
+  const handleSave = async () => {
+    if (!user) {
+      toast({ title: 'Please sign in to save creations.', variant: 'destructive' });
+      return;
+    }
+    setIsSaving(true);
+    const result = await saveCreation({
+      userId: user.uid,
+      originalPrompt: originalInput,
+      recommendation,
+    });
+
+    if (result.success) {
+      toast({ title: result.message });
+    } else {
+      toast({ title: 'Error', description: result.message, variant: 'destructive' });
+    }
+    setIsSaving(false);
+  };
+
+  return (
+    <Button variant="outline" size="sm" onClick={handleSave} disabled={isSaving}>
+       {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+      Save
+    </Button>
   );
 }
 
@@ -113,11 +151,12 @@ function ResultsDisplay({ state }: { state: FormState }) {
                   </div>
                 )}
                 <div className="flex flex-col flex-grow p-6 space-y-4">
-                  <CardHeader className="p-0">
+                  <CardHeader className="p-0 flex-row justify-between items-start">
                     <CardTitle className="flex items-center gap-2">
                       <Bot className="w-6 h-6 text-secondary" />
                       <span>{rec.outfitName}</span>
                     </CardTitle>
+                    {state.originalInput && <SaveButton originalInput={state.originalInput} recommendation={rec} />}
                   </CardHeader>
                   <div className="space-y-4 flex-grow">
                     <p className="text-muted-foreground">{rec.description}</p>
@@ -158,8 +197,18 @@ function ResultsDisplay({ state }: { state: FormState }) {
 }
 
 
-export default function AssistantForm() {
-  const initialState: FormState = { message: "" };
+function AssistantFormInner() {
+  const searchParams = useSearchParams();
+  const occasion = searchParams.get('occasion') || '';
+  const stylePreferences = searchParams.get('stylePreferences') || '';
+
+  const initialState: FormState = { 
+    message: "",
+    fields: {
+      occasion: occasion,
+      stylePreferences: stylePreferences,
+    }
+  };
   const [state, formAction] = useActionState(getAIRecommendations, initialState);
   const { toast } = useToast();
 
@@ -210,7 +259,15 @@ export default function AssistantForm() {
       </Card>
       
       <ResultsDisplay state={state} />
-
     </form>
   );
+}
+
+
+export default function AssistantForm() {
+  return (
+    <React.Suspense fallback={<div>Loading...</div>}>
+      <AssistantFormInner />
+    </React.Suspense>
+  )
 }
