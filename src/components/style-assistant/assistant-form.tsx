@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { useActionState, useEffect, useRef } from "react";
+import React, { useActionState, useEffect, useState } from "react";
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save } from "lucide-react";
@@ -63,8 +64,7 @@ function RecommendationSkeleton() {
 function SaveButton({ originalInput, recommendation }: { originalInput: PersonalizedOutfitRecommendationsInput, recommendation: Recommendation }) {
   const { user } = useUser();
   const { toast } = useToast();
-  const [isSaving, setIsSaving] =
-   React.useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
     if (!user) {
