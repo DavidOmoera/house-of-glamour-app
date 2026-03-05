@@ -91,23 +91,33 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
       textOutput.recommendations.map(async (rec) => {
         let imageUrls: string[] = [];
         try {
-            // Generate 2 images for each recommendation in parallel.
-            const imagePromises = Array.from({ length: 2 }).map(() => 
+          // Generate 2 images for each recommendation in parallel.
+          const imagePromises = Array.from({ length: 2 }).map(() =>
             ai.generate({
-                model: 'googleai/imagen-4.0-fast-generate-001',
-                prompt: `High-fashion, full-body photograph of a model wearing "${rec.outfitName}". Key items: ${rec.suggestedItems.join(', ')}. The style is elegant and luxurious, inspired by this description: "${rec.description}". The photo should have a simple, clean studio background.`,
-                config: {
-                    aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
-                }
+              model: 'googleai/imagen-4.0-fast-generate-001',
+              prompt: `High-fashion, full-body photograph of a model wearing an outfit called "${rec.outfitName}". The outfit includes ${rec.suggestedItems.join(', ')}. The style should be elegant and luxurious. Use a simple, clean studio background.`,
+              config: {
+                aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
+              }
             })
-            );
-            
-            const imageResults = await Promise.all(imagePromises);
-            imageUrls = imageResults.map(res => res.media?.url).filter(Boolean) as string[];
+          );
+          
+          const imageResults = await Promise.allSettled(imagePromises);
+
+          imageUrls = imageResults
+            .filter(res => res.status === 'fulfilled' && res.value.media?.url)
+            .map(res => (res as PromiseFulfilledResult<any>).value.media.url);
+          
+          // Log any failed promises without crashing the entire flow
+          imageResults.forEach(res => {
+            if (res.status === 'rejected') {
+              console.error(`An image generation failed for recommendation "${rec.outfitName}":`, res.reason);
+            }
+          });
+
         } catch (error) {
-            console.error(`Image generation failed for recommendation "${rec.outfitName}":`, error);
-            // If image generation fails, we still want to return the text recommendation.
-            // So we just leave imageUrls as an empty array.
+            console.error(`A critical error occurred during the image generation process for "${rec.outfitName}":`, error);
+            // This outer catch handles errors in the setup of promises, not the promises themselves.
         }
 
         return {
