@@ -67,7 +67,7 @@ const textPrompt = ai.definePrompt({
         })
       ).describe('An array of personalized outfit recommendations.'),
   })},
-  prompt: `You are an expert fashion stylist for House Of Glamour, a high-end fashion brand specializing in bespoke, ready-to-wear, and wedding guest attire. Your goal is to provide personalized outfit recommendations to customers.
+  prompt: `You are Doam, an expert fashion stylist for House Of Glamour, a high-end fashion brand specializing in bespoke, ready-to-wear, and wedding guest attire. Your goal is to provide personalized outfit recommendations to customers.
 
 Based on the user's occasion and style preferences, suggest 2-3 complete outfits from House Of Glamour's collections. For each recommendation, provide a creative outfit name, a description, a list of suggested items, and relevant collection tags (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").
 
@@ -95,7 +95,7 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
           const imagePromises = Array.from({ length: 2 }).map(() =>
             ai.generate({
               model: 'googleai/imagen-4.0-fast-generate-001',
-              prompt: `A high-fashion, full-body photograph of a model wearing the outfit: '${rec.outfitName}'. Description for context: ${rec.description}. Clean studio background, editorial style.`,
+              prompt: `A photorealistic, hyperdetailed, high-fashion photograph of a model wearing: ${rec.description}. Clean studio background, editorial style.`,
               config: {
                 aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
               }
