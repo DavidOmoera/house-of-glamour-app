@@ -22,6 +22,7 @@ export type BespokeFormState = {
   message: string;
   suggestions?: BespokeDesignAssistantOutput;
   fields?: Record<string, string>;
+  issues?: string[];
 };
 
 export async function getBespokeSuggestions(
@@ -47,7 +48,7 @@ export async function getBespokeSuggestions(
 
   if (!validatedFields.success) {
     return {
-      message: "Please fill out all required fields with valid information.",
+      message: "Please fix the errors below.",
       fields: {
         userDescription: formData.get("userDescription") as string,
         occasion: formData.get("occasion") as string,
@@ -59,6 +60,7 @@ export async function getBespokeSuggestions(
         waist: formData.get("waist") as string,
         hips: formData.get("hips") as string,
       },
+      issues: validatedFields.error.issues.map((issue) => issue.message),
     };
   }
 

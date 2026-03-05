@@ -95,7 +95,7 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
           const imagePromises = Array.from({ length: 2 }).map(() =>
             ai.generate({
               model: 'googleai/imagen-4.0-fast-generate-001',
-              prompt: `High-fashion, full-body photograph of a model wearing an outfit. The outfit is described as: "${rec.description}". The style is elegant and luxurious, with a simple, clean studio background.`,
+              prompt: `A high-fashion, full-body photograph of a model wearing a luxurious outfit named "${rec.outfitName}". The outfit is for a "${input.occasion}" and has a "${input.stylePreferences}" style. Clean studio background.`,
               config: {
                 aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
               }

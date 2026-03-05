@@ -38,7 +38,7 @@ export default function BespokeAssistantForm() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state.message && state.message !== "success") {
+    if (state.message && state.message !== "success" && !state.issues) {
       toast({
         title: "Error",
         description: state.message,
@@ -138,6 +138,22 @@ export default function BespokeAssistantForm() {
             <div className="text-center pt-4">
               <SubmitButton />
             </div>
+            
+            {state.issues && state.issues.length > 0 && (
+              <div className="pt-4 text-center">
+                <Card className="inline-block border-destructive bg-destructive/10">
+                  <CardHeader className="p-4">
+                    <CardTitle className="text-destructive text-base">Please correct the following:</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4 pt-0 text-left text-sm text-destructive">
+                    <ul className="list-disc list-inside">
+                      {state.issues.map((issue, i) => <li key={i}>{issue}</li>)}
+                    </ul>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
           </form>
         </CardContent>
       </Card>
