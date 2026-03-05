@@ -8,6 +8,7 @@ const InputSchema = z.object({
   userDescription: z.string().min(10, "Please describe your vision in more detail."),
   occasion: z.string().min(3, "Please specify the occasion."),
   preferredStyle: z.string().min(3, "Please describe your preferred style."),
+  photoDataUri: z.string().optional(),
   colorPreferences: z.string().optional(),
   bodyShape: z.string().optional(),
   fabricPreferences: z.string().optional(),
@@ -21,7 +22,7 @@ const InputSchema = z.object({
 export type BespokeFormState = {
   message: string;
   suggestions?: BespokeDesignAssistantOutput;
-  fields?: Record<string, string>;
+  fields?: Record<string, string | undefined>;
   issues?: string[];
 };
 
@@ -34,6 +35,7 @@ export async function getBespokeSuggestions(
     userDescription: formData.get("userDescription"),
     occasion: formData.get("occasion"),
     preferredStyle: formData.get("preferredStyle"),
+    photoDataUri: formData.get("photoDataUri"),
     colorPreferences: formData.get("colorPreferences"),
     bodyShape: formData.get("bodyShape"),
     fabricPreferences: formData.get("fabricPreferences"),
@@ -46,6 +48,7 @@ export async function getBespokeSuggestions(
     userDescription: data.userDescription,
     occasion: data.occasion,
     preferredStyle: data.preferredStyle,
+    photoDataUri: data.photoDataUri || undefined,
     colorPreferences: data.colorPreferences || undefined,
     bodyShape: data.bodyShape || undefined,
     fabricPreferences: data.fabricPreferences || undefined,
@@ -62,7 +65,7 @@ export async function getBespokeSuggestions(
     return {
       message: "Please fix the errors below.",
       fields: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? '')])),
-      issues: validatedFields.error.issues.map((issue) => issue.message),
+      issues: validatedFields.error.issues.map((issue) => issue.path.join('.') + ': ' + issue.message),
     };
   }
 

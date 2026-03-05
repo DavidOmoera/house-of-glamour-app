@@ -20,6 +20,9 @@ const BespokeDesignAssistantInputSchema = z.object({
   preferredStyle: z
     .string()
     .describe("User's preferred style (e.g., minimalist, bohemian, classic, modern, avant-garde, glamorous)."),
+  photoDataUri: z.string().optional().describe(
+    "A user-uploaded photo for visual reference, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+  ),
   colorPreferences: z
     .string()
     .optional()
@@ -78,11 +81,15 @@ const bespokeDesignAssistantPrompt = ai.definePrompt({
   output: {schema: BespokeDesignAssistantOutputSchema},
   prompt: `You are an expert bespoke fashion designer assistant named 'House Of Glamour AI'. Your goal is to help customers articulate their vision for a custom garment by providing detailed suggestions on fabric choices, design elements, and style considerations.
 
-Based on the following customer input, provide comprehensive and inspiring suggestions:
+Based on the following customer input, provide comprehensive and inspiring suggestions. If the user provides a reference image, use it as the primary source of inspiration for the design.
 
 Customer's Vision Description: {{{userDescription}}}
 Occasion: {{{occasion}}}
 Preferred Style: {{{preferredStyle}}}
+{{#if photoDataUri}}
+Visual Reference (Customer Upload):
+{{media url=photoDataUri}}
+{{/if}}
 {{#if colorPreferences}}
 Color Preferences: {{{colorPreferences}}}
 {{/if}}
@@ -95,7 +102,7 @@ Initial Fabric Preferences: {{{fabricPreferences}}}
 {{#if measurements}}
 User Measurements (if provided):
 {{#if measurements.bust}} - Bust: {{{measurements.bust}}}{{/if}}
-{{#if measurements.waist}} - Waist: {{{measurements.waist}}}{{/if}}
+{{#if measurements.waist}} - Waist: {{{measureaments.waist}}}{{/if}}
 {{#if measurements.hips}} - Hips: {{{measurements.hips}}}{{/if}}
 {{/if}}
 

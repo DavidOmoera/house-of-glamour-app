@@ -1,9 +1,10 @@
 
 "use client";
 
+import React, { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import React, { useActionState, useEffect, useRef } from "react";
-import { ArrowRight, Bot, Loader, Sparkles, Wand2 } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Bot, Loader, Sparkles, Wand2, Upload, X } from "lucide-react";
 import { getBespokeSuggestions, BespokeFormState } from "@/app/actions/bespoke";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -36,6 +37,10 @@ export default function BespokeAssistantForm() {
   const [state, formAction] = useActionState(getBespokeSuggestions, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
 
   useEffect(() => {
     if (state.message && state.message !== "success" && !state.issues) {
@@ -47,6 +52,27 @@ export default function BespokeAssistantForm() {
     }
   }, [state, toast]);
 
+  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        setPhotoPreview(result);
+        setPhotoDataUri(result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  
+  const clearPhoto = () => {
+    setPhotoPreview(null);
+    setPhotoDataUri(null);
+    if(fileInputRef.current) {
+        fileInputRef.current.value = "";
+    }
+  };
+
   return (
     <div>
       <Card className="mb-12">
@@ -56,9 +82,10 @@ export default function BespokeAssistantForm() {
         </CardHeader>
         <CardContent>
           <form ref={formRef} action={formAction} className="space-y-6">
-            
+            <input type="hidden" name="photoDataUri" value={photoDataUri || ''} />
+
             <div className="space-y-2">
-                <Label htmlFor="userDescription" className="text-base">Describe Your Garment</Label>
+                <Label htmlFor="userDescription" className="text-base">Describe Your Garment*</Label>
                 <Textarea
                   id="userDescription"
                   name="userDescription"
@@ -68,10 +95,39 @@ export default function BespokeAssistantForm() {
                   rows={4}
                 />
             </div>
+            
+            <div className="space-y-4">
+                <Label className="text-base">Inspiration Image (Optional)</Label>
+                {photoPreview ? (
+                    <div className="relative w-full max-w-sm">
+                        <Image src={photoPreview} alt="Inspiration preview" width={300} height={400} className="rounded-lg object-cover aspect-[3/4]" />
+                        <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-8 w-8" onClick={clearPhoto}>
+                            <X className="h-4 w-4" />
+                            <span className="sr-only">Remove image</span>
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="relative block w-full rounded-lg border-2 border-dashed border-border p-8 text-center hover:border-primary">
+                        <Upload className="mx-auto h-12 w-12 text-muted-foreground" />
+                        <span className="mt-2 block text-sm font-semibold text-foreground">
+                            Upload an image
+                        </span>
+                        <Input 
+                            ref={fileInputRef}
+                            id="photo" 
+                            name="photo" 
+                            type="file" 
+                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                            accept="image/png, image/jpeg, image/webp" 
+                            onChange={handlePhotoChange}
+                        />
+                    </div>
+                )}
+            </div>
 
             <div className="grid md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="occasion" className="text-base">Occasion</Label>
+                <Label htmlFor="occasion" className="text-base">Occasion*</Label>
                 <Input
                   id="occasion"
                   name="occasion"
@@ -81,7 +137,7 @@ export default function BespokeAssistantForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="preferredStyle" className="text-base">Preferred Style</Label>
+                <Label htmlFor="preferredStyle" className="text-base">Preferred Style*</Label>
                 <Input
                   id="preferredStyle"
                   name="preferredStyle"
