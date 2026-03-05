@@ -49,27 +49,35 @@ export async function personalizedOutfitRecommendations(
   return personalizedOutfitRecommendationsFlow(input);
 }
 
+// This schema is for the text-only generation step
+const TextRecommendationSchema = z.object({
+  outfitName: z.string().describe('A catchy name for the recommended outfit.'),
+  description:
+    z.string().describe('A detailed description of the recommended outfit, highlighting its style and suitability.'),
+  suggestedItems: z
+    .array(z.string())
+    .describe('A list of specific items from House Of Glamour\'s collections that compose the outfit.'),
+  collectionTags:
+    z.array(z.string()).describe('Tags indicating which House Of Glamour collections the items belong to (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").'),
+  imagePrompt: z.string().describe('A concise, descriptive prompt for an image generation model to create a photorealistic, editorial-style photograph of this outfit on a model. The prompt should be detailed and focused on visual elements.'),
+});
+
 const textPrompt = ai.definePrompt({
   name: 'personalizedOutfitRecommendationsTextPrompt',
   input: {schema: PersonalizedOutfitRecommendationsInputSchema},
-  // This prompt only generates the text part of the recommendation.
   output: {schema: z.object({
-      recommendations: z.array(
-        z.object({
-          outfitName: z.string().describe('A catchy name for the recommended outfit.'),
-          description:
-            z.string().describe('A detailed description of the recommended outfit, highlighting its style and suitability.'),
-          suggestedItems: z
-            .array(z.string())
-            .describe('A list of specific items from House Of Glamour\'s collections that compose the outfit.'),
-          collectionTags:
-            z.array(z.string()).describe('Tags indicating which House Of Glamour collections the items belong to (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").'),
-        })
-      ).describe('An array of personalized outfit recommendations.'),
+      recommendations: z.array(TextRecommendationSchema),
   })},
   prompt: `You are Doam, an expert fashion stylist for House Of Glamour, a high-end fashion brand specializing in bespoke, ready-to-wear, and wedding guest attire. Your goal is to provide personalized outfit recommendations to customers.
 
-Based on the user's occasion and style preferences, suggest 2-3 complete outfits from House Of Glamour's collections. For each recommendation, provide a creative outfit name, a description, a list of suggested items, and relevant collection tags (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").
+Based on the user's occasion and style preferences, suggest 2 complete outfits from House Of Glamour's collections.
+
+For each recommendation, provide:
+1. A creative outfit name.
+2. A description of the outfit and its style.
+3. A list of suggested items.
+4. Relevant collection tags (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").
+5. A detailed, concise, and visually-focused prompt for an image generation model. This prompt should describe a photorealistic, editorial-style photograph of a model wearing the outfit in a clean, minimalist studio setting.
 
 Occasion: {{{occasion}}}
 Style Preferences: {{{stylePreferences}}}`,
@@ -91,14 +99,11 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
       textOutput.recommendations.map(async (rec) => {
         let imageUrls: string[] = [];
         try {
-          // New, more reliable image prompt using structured data
-          const imagePrompt = `A high-fashion, photorealistic, editorial-style photograph of a model wearing an outfit for a "${input.occasion}" occasion. The outfit is called "${rec.outfitName}" and has a "${input.stylePreferences}" style. It includes: ${rec.suggestedItems.join(', ')}. The background should be a clean, minimalist studio setting.`;
-
-          // Generate 2 images for each recommendation in parallel.
+          // Use the dedicated, AI-generated image prompt for higher reliability
           const imagePromises = Array.from({ length: 2 }).map(() =>
             ai.generate({
               model: 'googleai/imagen-4.0-fast-generate-001',
-              prompt: imagePrompt,
+              prompt: rec.imagePrompt, // Using the new, reliable prompt
               config: {
                 aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
               }
@@ -111,7 +116,6 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
             .filter(res => res.status === 'fulfilled' && res.value.media?.url)
             .map(res => (res as PromiseFulfilledResult<any>).value.media.url);
           
-          // Log any failed promises without crashing the entire flow
           imageResults.forEach(res => {
             if (res.status === 'rejected') {
               console.error(`An image generation failed for recommendation "${rec.outfitName}":`, res.reason);
@@ -120,11 +124,13 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
 
         } catch (error) {
             console.error(`A critical error occurred during the image generation process for "${rec.outfitName}":`, error);
-            // This outer catch handles errors in the setup of promises, not the promises themselves.
         }
 
+        // We are removing the imagePrompt from the final output that goes to the client.
+        const { imagePrompt, ...recommendationWithoutPrompt } = rec;
+
         return {
-          ...rec,
+          ...recommendationWithoutPrompt,
           images: imageUrls,
         };
       })
