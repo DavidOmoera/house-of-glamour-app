@@ -91,11 +91,14 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
       textOutput.recommendations.map(async (rec) => {
         let imageUrls: string[] = [];
         try {
+          // New, more reliable image prompt using structured data
+          const imagePrompt = `A high-fashion, photorealistic, editorial-style photograph of a model wearing an outfit for a "${input.occasion}" occasion. The outfit is called "${rec.outfitName}" and has a "${input.stylePreferences}" style. It includes: ${rec.suggestedItems.join(', ')}. The background should be a clean, minimalist studio setting.`;
+
           // Generate 2 images for each recommendation in parallel.
           const imagePromises = Array.from({ length: 2 }).map(() =>
             ai.generate({
               model: 'googleai/imagen-4.0-fast-generate-001',
-              prompt: `A photorealistic, hyperdetailed, high-fashion photograph of a model wearing: ${rec.description}. Clean studio background, editorial style.`,
+              prompt: imagePrompt,
               config: {
                 aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
               }
