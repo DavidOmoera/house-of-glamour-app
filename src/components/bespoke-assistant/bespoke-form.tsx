@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
-import { useEffect, useRef } from "react";
+import { useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef } from "react";
 import { ArrowRight, Bot, Loader, Sparkles, Wand2 } from "lucide-react";
 import { getBespokeSuggestions, BespokeFormState } from "@/app/actions/bespoke";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -33,7 +33,7 @@ function SubmitButton() {
 
 export default function BespokeAssistantForm() {
   const initialState: BespokeFormState = { message: "" };
-  const [state, formAction] = useFormState(getBespokeSuggestions, initialState);
+  const [state, formAction] = useActionState(getBespokeSuggestions, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 

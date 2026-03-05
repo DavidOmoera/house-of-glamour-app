@@ -1,7 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
-import { useEffect, useRef } from "react";
+import { useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef } from "react";
 import { ArrowRight, Bot, Loader, User } from "lucide-react";
 import { getAIRecommendations, FormState } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,7 +32,7 @@ function SubmitButton() {
 
 export default function AssistantForm() {
   const initialState: FormState = { message: "" };
-  const [state, formAction] = useFormState(getAIRecommendations, initialState);
+  const [state, formAction] = useActionState(getAIRecommendations, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
