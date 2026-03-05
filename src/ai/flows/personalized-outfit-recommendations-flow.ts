@@ -91,13 +91,13 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
       textOutput.recommendations.map(async (rec) => {
         let imageUrls: string[] = [];
         try {
-            // Generate 3 images for each recommendation in parallel.
-            const imagePromises = Array.from({ length: 3 }).map(() => 
+            // Generate 2 images for each recommendation in parallel.
+            const imagePromises = Array.from({ length: 2 }).map(() => 
             ai.generate({
                 model: 'googleai/imagen-4.0-fast-generate-001',
-                prompt: `A full-body, high-fashion photograph of a model wearing a complete outfit based on this description: ${rec.description}. The style should be luxurious, elegant, and worthy of a magazine cover, matching the 'House of Glamour' brand. The background should be simple and clean.`,
+                prompt: `High-fashion, full-body photograph of a model wearing "${rec.outfitName}". Key items: ${rec.suggestedItems.join(', ')}. The style is elegant and luxurious, inspired by this description: "${rec.description}". The photo should have a simple, clean studio background.`,
                 config: {
-                aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
+                    aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
                 }
             })
             );
