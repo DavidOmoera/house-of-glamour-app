@@ -40,6 +40,18 @@ export interface OrderLineItem {
 
 export type Product = DataProduct;
 
+export interface Course {
+  id: string;
+  name: string;
+  description: string;
+  duration: string;
+  price: number;
+  curriculumOverview: string;
+  startDate: Timestamp;
+  enrollmentStatus: 'open' | 'closed' | 'full';
+  imageId: string;
+}
+
 export type ProductFormData = Omit<Product, 'id' | 'images' | 'details'> & {
     id?: string;
     images: string[];

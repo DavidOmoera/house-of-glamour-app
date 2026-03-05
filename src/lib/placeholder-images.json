@@ -13,6 +13,30 @@
       "imageHint": "fashion design"
     },
     {
+      "id": "academy-hero",
+      "description": "A top-down view of a fashion designer's workspace with tools and sketches.",
+      "imageUrl": "https://images.unsplash.com/photo-1516259762381-22954d7d3ad2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxmYXNoaW9uJTIwYWNhZGVteXxlbnwwfHx8fDE3NzIyNTM2ODF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion academy"
+    },
+    {
+      "id": "course-1",
+      "description": "A close-up of a hand sketching a fashion design.",
+      "imageUrl": "https://images.unsplash.com/photo-1596482705911-3725b8ac9c93?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwc2tldGNoaW5nfGVufDB8fHx8MTc3MjI1MzY4MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion sketching"
+    },
+    {
+      "id": "course-2",
+      "description": "A tailor measuring fabric on a table with pattern paper.",
+      "imageUrl": "https://images.unsplash.com/photo-1620626353785-35293345b14e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwYXR0ZXJuJTIwbWFraW5nfGVufDB8fHx8MTc3MjI1MzY4MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "pattern making"
+    },
+    {
+      "id": "course-3",
+      "description": "A stylish person working on a laptop in a modern office, representing fashion business.",
+      "imageUrl": "https://images.unsplash.com/photo-1552664730-d307ca884978?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwYnVzaW5lc3N8ZW58MHx8fHwxNzcyMjUzNjgxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion business"
+    },
+    {
       "id": "style-assistant-hero",
       "description": "An abstract, stylish composition of colors and textures, representing the AI Style Assistant.",
       "imageUrl": "https://images.unsplash.com/photo-1712744629076-a93057e75bc7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxhYnN0cmFjdCUyMGZhc2hpb258ZW58MHx8fHwxNzcyMDQwNDM1fDA&ixlib=rb-4.1.0&q=80&w=1080",
