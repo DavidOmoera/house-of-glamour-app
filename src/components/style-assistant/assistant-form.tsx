@@ -4,6 +4,7 @@ import { useFormStatus } from "react-dom";
 import React, { useActionState, useEffect, useState } from "react";
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
+import Link from "next/link";
 import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save } from "lucide-react";
 import { getAIRecommendations, FormState, Recommendation } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -121,6 +122,8 @@ function ResultsDisplay({ state }: { state: FormState }) {
           <div className="grid md:grid-cols-1 lg:grid-cols-2 gap-8">
             {state.recommendations.map((rec, index) => {
               const isBespoke = rec.collectionTags.includes('Bespoke');
+              const bespokeJourneyUrl = `/bespoke-assistant?userDescription=${encodeURIComponent(rec.description)}&preferredStyle=${encodeURIComponent(state.originalInput?.stylePreferences || '')}&occasion=${encodeURIComponent(state.originalInput?.occasion || '')}`;
+
               return (
               <Card key={index} className="overflow-hidden flex flex-col">
                 {rec.images && rec.images.length > 0 ? (
@@ -177,12 +180,19 @@ function ResultsDisplay({ state }: { state: FormState }) {
                       </Alert>
                     )}
                   </div>
-                  <div className="mt-auto pt-4">
+                  <div className="mt-auto pt-4 flex justify-between items-center">
                     <div className="flex flex-wrap gap-2">
                       {rec.collectionTags.map((tag, i) => (
                         <Badge key={i} variant="secondary">{tag}</Badge>
                       ))}
                     </div>
+                     {isBespoke && (
+                        <Button asChild size="sm">
+                            <Link href={bespokeJourneyUrl}>
+                                Start Bespoke Journey <ArrowRight className="ml-2" />
+                            </Link>
+                        </Button>
+                    )}
                   </div>
                 </div>
               </Card>

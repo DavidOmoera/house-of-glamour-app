@@ -4,6 +4,7 @@
 import React, { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Image from "next/image";
+import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Bot, Loader, Sparkles, Wand2, Upload, X } from "lucide-react";
 import { getBespokeSuggestions, BespokeFormState } from "@/app/actions/bespoke";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -32,7 +33,12 @@ function SubmitButton() {
   );
 }
 
-export default function BespokeAssistantForm() {
+function BespokeAssistantFormInner() {
+  const searchParams = useSearchParams();
+  const userDescriptionFromUrl = searchParams.get('userDescription') || '';
+  const preferredStyleFromUrl = searchParams.get('preferredStyle') || '';
+  const occasionFromUrl = searchParams.get('occasion') || '';
+
   const initialState: BespokeFormState = { message: "" };
   const [state, formAction] = useActionState(getBespokeSuggestions, initialState);
   const { toast } = useToast();
@@ -90,7 +96,7 @@ export default function BespokeAssistantForm() {
                   id="userDescription"
                   name="userDescription"
                   placeholder="e.g., A flowing, ethereal gown for a beach wedding, inspired by seafoam and sunsets..."
-                  defaultValue={state.fields?.userDescription}
+                  defaultValue={state.fields?.userDescription ?? userDescriptionFromUrl}
                   required
                   rows={4}
                 />
@@ -132,7 +138,7 @@ export default function BespokeAssistantForm() {
                   id="occasion"
                   name="occasion"
                   placeholder="e.g., Red carpet event, formal wedding"
-                  defaultValue={state.fields?.occasion}
+                  defaultValue={state.fields?.occasion ?? occasionFromUrl}
                   required
                 />
               </div>
@@ -142,7 +148,7 @@ export default function BespokeAssistantForm() {
                   id="preferredStyle"
                   name="preferredStyle"
                   placeholder="e.g., Minimalist, glamorous, avant-garde"
-                  defaultValue={state.fields?.preferredStyle}
+                  defaultValue={state.fields?.preferredStyle ?? preferredStyleFromUrl}
                   required
                 />
               </div>
@@ -272,4 +278,12 @@ export default function BespokeAssistantForm() {
       )}
     </div>
   );
+}
+
+export default function BespokeAssistantForm() {
+  return (
+    <React.Suspense fallback={<div>Loading form...</div>}>
+      <BespokeAssistantFormInner />
+    </React.Suspense>
+  )
 }
