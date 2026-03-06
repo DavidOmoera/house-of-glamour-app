@@ -4,37 +4,34 @@ import { getApps, initializeApp, getApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
 export async function initializeAdminApp() {
-    const apps = getApps();
-    if (apps.length > 0) {
-        return {
-            app: getApp(),
-            db: getFirestore(),
-        };
+    if (getApps().length) {
+        return { app: getApp(), db: getFirestore() };
     }
 
+    // Try to initialize using the service account from environment variables.
+    // This is a common pattern for platforms like Vercel or for local development.
+    if (process.env.SERVICE_ACCOUNT_KEY_JSON) {
+        try {
+            const serviceAccount = JSON.parse(process.env.SERVICE_ACCOUNT_KEY_JSON);
+            const app = initializeApp({
+                credential: credential.cert(serviceAccount),
+            });
+            const db = getFirestore(app);
+            return { app, db };
+        } catch (e) {
+            console.error('Failed to initialize Firebase Admin SDK with SERVICE_ACCOUNT_KEY_JSON.', e);
+        }
+    }
+
+    // As a fallback, try to use Application Default Credentials (ADC).
+    // This works automatically in many Google Cloud environments (Cloud Run, Functions, etc.).
     try {
-        // This will use Application Default Credentials
-        // which are automatically available in the Firebase Studio environment.
         const app = initializeApp();
         const db = getFirestore(app);
         return { app, db };
-    } catch (e: any) {
-        console.error('Failed to initialize Firebase Admin SDK with default credentials:', e);
-        
-        // As a fallback for different environments (like Vercel), check for the env var.
-        try {
-            if (process.env.SERVICE_ACCOUNT_KEY_JSON) {
-                const serviceAccount = JSON.parse(process.env.SERVICE_ACCOUNT_KEY_JSON);
-                const app = initializeApp({
-                    credential: credential.cert(serviceAccount),
-                });
-                const db = getFirestore(app);
-                return { app, db };
-            }
-        } catch (e2: any) {
-            console.error('Failed to initialize Firebase Admin SDK with env var:', e2);
-        }
-
-        throw new Error('Failed to initialize Firebase Admin SDK. Ensure your server environment is configured with the correct Firebase service account credentials.');
+    } catch (e) {
+        console.error('Failed to initialize Firebase Admin SDK with Application Default Credentials.', e);
     }
+
+    throw new Error('Failed to initialize Firebase Admin SDK. Ensure your environment is configured with either the SERVICE_ACCOUNT_KEY_JSON environment variable or Application Default Credentials.');
 }

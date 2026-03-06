@@ -1,9 +1,10 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // WARNING: Completely open rules. 
-    // This is for development only and is not secure.
+    // WARNING: Completely open rules for development.
+    // This is not secure and should be replaced before production.
     match /{document=**} {
       allow read, write: if true;
     }
