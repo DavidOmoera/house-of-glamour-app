@@ -19,6 +19,7 @@ import { CartSheet } from '../cart/cart-sheet';
 import { ThemeToggle } from '../theme-toggle';
 import { useUser } from '@/firebase';
 import { Separator } from '../ui/separator';
+import LocationDisplay from '../location-display';
 
 const navLinks = [
   { href: '/collections/all', label: 'Collections' },
@@ -52,6 +53,7 @@ export default function Header() {
           ))}
         </nav>
         <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
+          <LocationDisplay />
           <ThemeToggle />
           <CartSheet />
           <UserNav />
