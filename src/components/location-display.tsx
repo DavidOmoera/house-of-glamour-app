@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -5,7 +6,7 @@ import { useCurrency } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function LocationDisplay() {
-  const { location, isLoading, currency } = useCurrency();
+  const { location, isLoading } = useCurrency();
 
   if (isLoading) {
     return <Skeleton className="h-6 w-28 rounded-md hidden md:block" />;
@@ -25,7 +26,6 @@ export default function LocationDisplay() {
         className="h-auto rounded-sm"
       />
       <span>{location.city}</span>
-      <span className='font-semibold'>{currency}</span>
     </div>
   );
 }

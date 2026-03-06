@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useMemo, useState, useEffect, type ReactNode } from 'react';
@@ -15,32 +16,32 @@ interface LocationData {
 interface CurrencyContextType {
   location: LocationData | null;
   isLoading: boolean;
-  formatCurrency: (amountGbp: number) => string;
+  formatCurrency: (amountNgn: number) => string;
   currency: string;
 }
 
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
 
-// Base currency is GBP
+// Base currency is NGN
 const exchangeRates: { [key: string]: number } = {
-  GBP: 1,
-  USD: 1.27,
-  NGN: 1850, // Example Rate
-  EUR: 1.18,
-  CAD: 1.73
+  NGN: 1,
+  USD: 1 / 1450, // Approx 1 USD = 1450 NGN
+  GBP: 1 / 1850, // Approx 1 GBP = 1850 NGN
+  EUR: 1 / 1580, // Approx 1 EUR = 1580 NGN
+  CAD: 1 / 1060, // Approx 1 CAD = 1060 NGN
 };
 
 const defaultLocation: LocationData = {
-  city: 'London',
-  country_name: 'United Kingdom',
-  country_code: 'GB',
-  currency: 'GBP',
+  city: 'Lagos',
+  country_name: 'Nigeria',
+  country_code: 'NG',
+  currency: 'NGN',
 };
 
 function CurrencyProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<LocationData | null>(defaultLocation);
   const [isLoading, setIsLoading] = useState(true);
-  const [currency, setCurrency] = useState('GBP');
+  const [currency, setCurrency] = useState('NGN');
 
   useEffect(() => {
     const fetchLocation = async () => {
@@ -55,12 +56,12 @@ function CurrencyProvider({ children }: { children: ReactNode }) {
         if (data.currency && exchangeRates[data.currency]) {
           setCurrency(data.currency);
         } else {
-          setCurrency('GBP');
+          setCurrency('NGN'); // Default to NGN
         }
       } catch (error) {
-        console.error('Failed to fetch location, defaulting to GBP:', error);
+        console.error('Failed to fetch location, defaulting to NGN:', error);
         setLocation(defaultLocation);
-        setCurrency('GBP');
+        setCurrency('NGN');
       } finally {
         setIsLoading(false);
       }
@@ -69,13 +70,13 @@ function CurrencyProvider({ children }: { children: ReactNode }) {
     fetchLocation();
   }, []);
 
-  const formatCurrency = (amountGbp: number): string => {
-    if (amountGbp === 0) {
-      if (currency === 'GBP') return 'Price on inquiry';
+  const formatCurrency = (amountNgn: number): string => {
+    if (amountNgn === 0) {
+      return 'Price on inquiry';
     }
     
-    const rate = exchangeRates[currency] || 1;
-    const convertedAmount = amountGbp * rate;
+    const rate = exchangeRates[currency] || exchangeRates['NGN'];
+    const convertedAmount = amountNgn * rate;
 
     try {
       return new Intl.NumberFormat('en-US', {
@@ -85,13 +86,13 @@ function CurrencyProvider({ children }: { children: ReactNode }) {
         maximumFractionDigits: 2,
       }).format(convertedAmount);
     } catch (e) {
-       // Fallback for unknown currency codes to default GBP
-       return new Intl.NumberFormat('en-GB', {
+       // Fallback for unknown currency codes to default NGN
+       return new Intl.NumberFormat('en-NG', {
         style: 'currency',
-        currency: 'GBP',
+        currency: 'NGN',
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
-      }).format(amountGbp);
+      }).format(amountNgn);
     }
   };
 

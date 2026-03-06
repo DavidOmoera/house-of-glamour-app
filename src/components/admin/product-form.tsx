@@ -92,7 +92,7 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
       
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="grid gap-2">
-            <Label htmlFor="price">Price (in GBP)</Label>
+            <Label htmlFor="price">Price (in Naira)</Label>
             <Input id="price" type="number" step="0.01" {...register('price')} />
             {errors.price && <p className="text-destructive text-sm mt-1">{errors.price.message as string}</p>}
         </div>
