@@ -1,12 +1,11 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Permissive rule for development: Allows any authenticated user to read/write anywhere.
-    // WARNING: This is not secure for production.
+    // WARNING: Completely open rules. 
+    // This is for development only and is not secure.
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if true;
     }
   }
 }
