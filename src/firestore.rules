@@ -1,12 +1,11 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // WARNING: These rules are permissive and are intended for development only.
-    // They allow any authenticated user to read and write to any part of the database.
-    // Secure your data before deploying to production.
-    match /{path=**} {
-      allow read, write: if request.auth != null;
+    // WARNING: These rules are completely insecure and for development only.
+    // They allow anyone, even unauthenticated users, to read and write all data.
+    // This MUST be replaced with secure rules before going to production.
+    match /{document=**} {
+      allow read, write: if true;
     }
   }
 }
