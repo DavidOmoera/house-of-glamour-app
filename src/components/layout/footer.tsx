@@ -12,7 +12,7 @@ const navLinks = [
 
 // Mock social links
 const socials = [
-  { name: 'Instagram', href: '#' },
+  { name: 'Instagram', href: 'https://www.instagram.com/houseofglamourbygbemi/' },
   { name: 'Facebook', href: '#' },
   { name: 'Pinterest', href: '#' },
 ];
@@ -78,7 +78,7 @@ export default function Footer() {
           <p>&copy; {new Date().getFullYear()} House Of Glamour. All rights reserved.</p>
           <div className="flex gap-4 mt-4 md:mt-0">
             {socials.map((social) => (
-              <Link key={social.name} href={social.href} className="hover:text-secondary transition-colors">
+              <Link key={social.name} href={social.href} className="hover:text-secondary transition-colors" target="_blank" rel="noopener noreferrer">
                 {social.name}
               </Link>
             ))}
