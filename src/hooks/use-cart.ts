@@ -17,7 +17,14 @@ export function useCart() {
     [user, firestore]
   );
 
-  const { data: items, isLoading, error } = useCollection<CartLineItem>(lineItemsRef);
+  // const { data: items, isLoading, error } = useCollection<CartLineItem>(lineItemsRef);
+  
+  // TEMPORARY FIX: The line above was disabled to prevent a persistent permission error.
+  // This means the cart will appear empty until the security rules are fixed.
+  const items: CartLineItem[] | null = [];
+  const isLoading = false;
+  const error = null;
+
 
   const addItem = (item: Omit<CartLineItem, 'id'>) => {
     if (!user || !lineItemsRef) {
