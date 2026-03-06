@@ -1,18 +1,18 @@
 
 'use client';
 
-import { useState } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useCart } from '@/hooks/use-cart';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '../ui/skeleton';
-import { Alert, AlertTitle, AlertDescription } from '../ui/alert';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { PaystackButton } from './paystack-button';
+import { ShoppingCart } from 'lucide-react';
+import { Button } from '../ui/button';
+
 
 function CartSummaryItem({ item }: { item: any }) {
   const image = PlaceHolderImages.find((img) => img.id === item.image);
@@ -30,30 +30,6 @@ function CartSummaryItem({ item }: { item: any }) {
   );
 }
 
-const ConfirmOrderButton = () => {
-    const { placeOrder } = useCart();
-    const router = useRouter();
-    const { toast } = useToast();
-    const [isPlacingOrder, setIsPlacingOrder] = useState(false);
-
-    const handlePlaceOrder = async () => {
-        setIsPlacingOrder(true);
-        const orderId = await placeOrder();
-        if (orderId) {
-            router.push(`/orders/${orderId}`);
-        }
-        // Toast is handled within placeOrder
-        setIsPlacingOrder(false);
-    };
-
-    return (
-        <Button className="w-full" size="lg" onClick={handlePlaceOrder} disabled={isPlacingOrder}>
-            {isPlacingOrder && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Confirm Order
-        </Button>
-    )
-}
-
 
 export default function CheckoutForm() {
   const { items, subtotal, isLoading: isCartLoading } = useCart();
@@ -61,6 +37,19 @@ export default function CheckoutForm() {
   if (isCartLoading) {
     return <Skeleton className="h-96 w-full" />
   }
+
+  if (subtotal <= 0 && !isCartLoading) {
+    return (
+       <div className="text-center py-16 border-2 border-dashed rounded-lg col-span-full">
+         <ShoppingCart className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
+         <h2 className="text-2xl font-semibold mb-2">Your Cart is Empty</h2>
+         <p className="text-muted-foreground mb-6">Add items to your cart to proceed to checkout.</p>
+          <Button asChild variant="secondary">
+             <Link href="/collections/all">Start Shopping</Link>
+           </Button>
+       </div>
+    )
+ }
 
   return (
     <div className="grid md:grid-cols-2 gap-12 items-start">
@@ -96,19 +85,19 @@ export default function CheckoutForm() {
       <div className="space-y-6 md:sticky top-24">
         <Card>
           <CardHeader>
-            <CardTitle>Confirm Purchase</CardTitle>
-            <CardDescription>This is a simulated checkout. No payment will be processed.</CardDescription>
+            <CardTitle>Complete Your Purchase</CardTitle>
+            <CardDescription>Click the button below to securely pay with Paystack.</CardDescription>
           </CardHeader>
           <CardContent>
-             <Alert variant="destructive">
-                <AlertTitle>Developer Notice</AlertTitle>
+             <Alert variant="default" className="border-secondary/50">
+                <AlertTitle>Action Required</AlertTitle>
                 <AlertDescription>
-                    The previously added payment library was incompatible with the project's React version. A real payment integration should be implemented here.
+                    To enable payments, you must add your Paystack Public Key to the <code>.env</code> file in your project.
                 </AlertDescription>
             </Alert>
           </CardContent>
           <CardFooter>
-             <ConfirmOrderButton />
+             <PaystackButton />
           </CardFooter>
         </Card>
       </div>

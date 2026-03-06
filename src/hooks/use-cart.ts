@@ -86,7 +86,7 @@ export function useCart() {
     return acc + price * item.quantity;
   }, 0) ?? 0;
   
-  const placeOrder = async (): Promise<string | null> => {
+  const placeOrder = async (paymentRef?: string): Promise<string | null> => {
     if (!user || !items || items.length === 0) {
       toast({ title: 'Your cart is empty.', variant: 'destructive' });
       return null;
@@ -102,8 +102,9 @@ export function useCart() {
       totalAmount: subtotal,
       shippingAddress: 'TBD', // To be collected at a real checkout
       billingAddress: 'TBD', // To be collected at a real checkout
-      paymentStatus: 'pending',
-      orderStatus: 'pending',
+      paymentStatus: paymentRef ? ('paid' as const) : ('pending' as const),
+      orderStatus: 'pending' as const,
+      trackingNumber: paymentRef || undefined,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };
