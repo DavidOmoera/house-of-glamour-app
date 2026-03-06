@@ -9,9 +9,10 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertTitle, AlertDescription } from '../ui/alert';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
 
 function CartSummaryItem({ item }: { item: any }) {
   const image = PlaceHolderImages.find((img) => img.id === item.image);
@@ -29,20 +30,33 @@ function CartSummaryItem({ item }: { item: any }) {
   );
 }
 
-export default function CheckoutForm() {
-  const { items, subtotal, placeOrder, isLoading: isCartLoading } = useCart();
-  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
-  const router = useRouter();
+const ConfirmOrderButton = () => {
+    const { placeOrder } = useCart();
+    const router = useRouter();
+    const { toast } = useToast();
+    const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
-  const handleConfirmOrder = async () => {
-    setIsPlacingOrder(true);
-    const orderId = await placeOrder();
-    if (orderId) {
-      router.push(`/orders/${orderId}`);
-    } else {
-      setIsPlacingOrder(false);
-    }
-  };
+    const handlePlaceOrder = async () => {
+        setIsPlacingOrder(true);
+        const orderId = await placeOrder();
+        if (orderId) {
+            router.push(`/orders/${orderId}`);
+        }
+        // Toast is handled within placeOrder
+        setIsPlacingOrder(false);
+    };
+
+    return (
+        <Button className="w-full" size="lg" onClick={handlePlaceOrder} disabled={isPlacingOrder}>
+            {isPlacingOrder && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Confirm Order
+        </Button>
+    )
+}
+
+
+export default function CheckoutForm() {
+  const { items, subtotal, isLoading: isCartLoading } = useCart();
 
   if (isCartLoading) {
     return <Skeleton className="h-96 w-full" />
@@ -82,28 +96,19 @@ export default function CheckoutForm() {
       <div className="space-y-6 md:sticky top-24">
         <Card>
           <CardHeader>
-            <CardTitle>Payment Details</CardTitle>
-            <CardDescription>This is a simulated checkout.</CardDescription>
+            <CardTitle>Confirm Purchase</CardTitle>
+            <CardDescription>This is a simulated checkout. No payment will be processed.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Alert>
-              <AlertTitle>This is not a real payment form</AlertTitle>
-              <AlertDescription>
-                In a real application, a secure payment form (e.g., from Stripe) would be embedded here. For this simulation, you can confirm the order directly.
-              </AlertDescription>
+             <Alert variant="destructive">
+                <AlertTitle>Developer Notice</AlertTitle>
+                <AlertDescription>
+                    The previously added payment library was incompatible with the project's React version. A real payment integration should be implemented here.
+                </AlertDescription>
             </Alert>
           </CardContent>
           <CardFooter>
-             <Button className="w-full" size="lg" onClick={handleConfirmOrder} disabled={isPlacingOrder}>
-              {isPlacingOrder ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Placing Order...
-                </>
-              ) : (
-                'Confirm Order (Simulation)'
-              )}
-            </Button>
+             <ConfirmOrderButton />
           </CardFooter>
         </Card>
       </div>
