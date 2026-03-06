@@ -3,84 +3,8 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper function to check ownership
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+    match /{document=**} {
+      allow read, write: if true;
     }
-    
-    // Helper function to check for admin role
-    function isAdmin() {
-      return request.auth != null && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-    }
-
-    // Public collections readable by anyone
-    match /products/{productId} {
-      allow get: if true;
-      allow list: if true;
-      allow write: if isAdmin();
-    }
-    match /collections/{collectionId} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-    match /courses/{courseId} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-    
-    // User-specific data
-    match /users/{userId} {
-      allow get, update: if isOwner(userId) || isAdmin();
-      allow create: if request.auth.uid == userId; // For new sign-ups
-      
-      // Cart: users can only access their own cart
-      match /cart/{cartItemId} {
-        allow read, write, delete: if isOwner(userId);
-      }
-      // This rule is CRITICAL for allowing the app to LIST the items in the cart collection
-      match /cart {
-        allow list: if isOwner(userId);
-      }
-      
-      // Orders: users can only access their own orders
-      match /orders/{orderId} {
-        allow read, write: if isOwner(userId);
-        allow list: if isOwner(userId);
-
-        match /lineItems/{lineItemId} {
-            allow read, write: if isOwner(userId);
-            allow list: if isOwner(userId);
-        }
-      }
-      
-       // Saved Creations: users can only access their own creations
-      match /savedCreations/{creationId} {
-          allow read, write, delete, list: if isOwner(userId);
-      }
-      
-      // Other user subcollections...
-      match /bespokeInquiries/{inquiryId} {
-         allow read, write, list: if isOwner(userId) || isAdmin();
-      }
-       match /consultationBookings/{bookingId} {
-         allow read, write, list: if isOwner(userId) || isAdmin();
-      }
-       match /enrollments/{enrollmentId} {
-         allow read, write, list: if isOwner(userId) || isAdmin();
-      }
-    }
-    
-    // Admin role management: only admins can see who is an admin
-    match /roles_admin/{adminId} {
-      allow read, list: if isAdmin();
-      // Write access should be handled server-side or manually for security
-    }
-
-    // Contact Inquiries: anyone can create, only admins can read
-     match /contactInquiries/{inquiryId} {
-      allow create: if true;
-      allow read, list, update: if isAdmin();
-     }
   }
 }
