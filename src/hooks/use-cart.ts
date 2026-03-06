@@ -1,11 +1,13 @@
 
 'use client';
-import { useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, errorEmitter, FirestorePermissionError, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, writeBatch, Timestamp, setDoc, updateDoc, deleteDoc, getDocs, query, where, limit } from 'firebase/firestore';
+import { useUser, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { collection, doc, writeBatch, Timestamp } from 'firebase/firestore';
 import { type CartLineItem, type OrderLineItem } from '@/lib/types';
 import { useToast } from './use-toast';
+
+const CART_STORAGE_KEY = 'hog-cart';
 
 export function useCart() {
   const { user } = useUser();
@@ -13,85 +15,88 @@ export function useCart() {
   const { toast } = useToast();
   const router = useRouter();
 
-  // Correctly query the lineItems subcollection
-  const cartItemsQuery = useMemoFirebase(
-    () => user ? collection(firestore, 'users', user.uid, 'cart') : null,
-    [user, firestore]
-  );
-  const { data: items, isLoading, error } = useCollection<CartLineItem>(cartItemsQuery);
+  const [items, setItems] = useState<CartLineItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
-  const addItem = useCallback(async (itemData: Omit<CartLineItem, 'id' | 'quantity'> & { quantity: number }) => {
-    if (!user) {
-      toast({ title: 'Please sign in to add items to your cart.', variant: 'destructive' });
+  // Load cart from localStorage on initial client-side render
+  useEffect(() => {
+    try {
+      const storedCart = localStorage.getItem(CART_STORAGE_KEY);
+      if (storedCart) {
+        setItems(JSON.parse(storedCart));
+      }
+    } catch (e) {
+      console.error('Failed to load cart from local storage', e);
+      setError(e instanceof Error ? e : new Error('Failed to load cart'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // Persist cart to localStorage whenever it changes
+  useEffect(() => {
+    // Only run after initial loading is complete to prevent overwriting
+    if (!isLoading) {
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {
+        console.error('Failed to save cart to local storage', e);
+      }
+    }
+  }, [items, isLoading]);
+
+  const removeItem = useCallback((itemId: string) => {
+    setItems(currentItems => currentItems.filter(item => item.id !== itemId));
+  }, []);
+
+  const updateItemQuantity = useCallback((itemId: string, quantity: number) => {
+    if (quantity <= 0) {
+      removeItem(itemId);
       return;
     }
-    
-    const cartCollection = collection(firestore, 'users', user.uid, 'cart');
-    
-    // Check if item already exists
-    const q = query(
-      cartCollection, 
-      where('productId', '==', itemData.productId), 
-      where('size', '==', itemData.size),
-      limit(1)
+    setItems(currentItems => 
+        currentItems.map(item => 
+            item.id === itemId ? { ...item, quantity } : item
+        )
     );
+  }, [removeItem]);
 
-    try {
-      const querySnapshot = await getDocs(q);
-      if (!querySnapshot.empty) {
-        // Update existing item
-        const existingDoc = querySnapshot.docs[0];
-        const newQuantity = existingDoc.data().quantity + itemData.quantity;
-        await updateDoc(existingDoc.ref, { quantity: newQuantity });
-        toast({ title: `Updated quantity for ${itemData.name}.` });
-      } else {
-        // Add new item
-        const docRef = doc(cartCollection);
-        await setDoc(docRef, { ...itemData, id: docRef.id });
-        toast({ title: `${itemData.name} added to cart.` });
-      }
-    } catch (e: any) {
-        const permissionError = new FirestorePermissionError({
-            path: cartCollection.path,
-            operation: 'write',
-            requestResourceData: itemData
-        });
-        errorEmitter.emit('permission-error', permissionError);
-        toast({ title: 'Error', description: "Could not add item to cart.", variant: 'destructive'});
-    }
 
-  }, [user, firestore, toast]);
+  const addItem = useCallback((itemData: Omit<CartLineItem, 'id' | 'quantity'> & { quantity: number }) => {
+    setItems(currentItems => {
+        const existingItemIndex = currentItems.findIndex(
+            (item) => item.productId === itemData.productId && item.size === itemData.size
+        );
+        
+        let newItems = [...currentItems];
 
-  const removeItem = useCallback(async (itemId: string) => {
-    if (!user) return;
-    const itemRef = doc(firestore, 'users', user.uid, 'cart', itemId);
-    deleteDoc(itemRef).catch(e => {
-        const permissionError = new FirestorePermissionError({ path: itemRef.path, operation: 'delete' });
-        errorEmitter.emit('permission-error', permissionError);
+        if (existingItemIndex > -1) {
+            // Update quantity if item exists
+            const existingItem = newItems[existingItemIndex];
+            newItems[existingItemIndex] = { ...existingItem, quantity: existingItem.quantity + itemData.quantity };
+            toast({ title: `Updated quantity for ${itemData.name}.` });
+        } else {
+            // Add new item if it does not exist
+            const newItem: CartLineItem = {
+                ...itemData,
+                // Create a unique ID for the local cart item
+                id: `${itemData.productId}-${itemData.size}-${Date.now()}`
+            };
+            newItems.push(newItem);
+            toast({ title: `${itemData.name} added to cart.` });
+        }
+        return newItems;
     });
-  }, [user, firestore]);
+  }, [toast]);
 
-  const updateItemQuantity = useCallback(async (itemId: string, quantity: number) => {
-    if (!user) return;
-    const itemRef = doc(firestore, 'users', user.uid, 'cart', itemId);
-    if (quantity <= 0) {
-      await removeItem(itemId);
-    } else {
-      updateDoc(itemRef, { quantity }).catch(e => {
-          const permissionError = new FirestorePermissionError({ path: itemRef.path, operation: 'update', requestResourceData: { quantity } });
-          errorEmitter.emit('permission-error', permissionError);
-      });
-    }
-  }, [user, firestore, removeItem]);
-
-  const subtotal = items ? items.reduce((acc, item) => {
-    const price = parseFloat(item.price.replace('£', ''));
-    return acc + price * item.quantity;
-  }, 0) : 0;
-  
   const placeOrder = async (paymentRef?: string): Promise<string | null> => {
-    if (!user || !items || items.length === 0) {
-      toast({ title: 'Your cart is empty or you are not signed in.', variant: 'destructive' });
+    if (!user) {
+      toast({ title: 'Please sign in to place an order.', variant: 'destructive' });
+      return null;
+    }
+    if (items.length === 0) {
+      toast({ title: 'Your cart is empty.', variant: 'destructive' });
       return null;
     }
 
@@ -101,8 +106,8 @@ export function useCart() {
       userId: user.uid,
       orderDate: Timestamp.now(),
       totalAmount: subtotal,
-      shippingAddress: 'TBD', // To be collected at a real checkout
-      billingAddress: 'TBD', // To be collected at a real checkout
+      shippingAddress: 'TBD',
+      billingAddress: 'TBD',
       paymentStatus: paymentRef ? ('paid' as const) : ('pending' as const),
       orderStatus: 'pending' as const,
       trackingNumber: paymentRef || undefined,
@@ -112,11 +117,9 @@ export function useCart() {
 
     try {
       const batch = writeBatch(firestore);
-      
       batch.set(newOrderRef, orderData);
 
       const orderLineItemsRef = collection(newOrderRef, 'lineItems');
-      
       for (const item of items) {
         const lineItemRef = doc(orderLineItemsRef);
         const lineItemData: Omit<OrderLineItem, 'id'> = {
@@ -129,10 +132,6 @@ export function useCart() {
           size: item.size
         };
         batch.set(lineItemRef, {id: lineItemRef.id, ...lineItemData});
-        
-        // Delete the cart item in the same batch
-        const cartItemRef = doc(firestore, 'users', user.uid, 'cart', item.id);
-        batch.delete(cartItemRef);
       }
       
       await batch.commit();
@@ -141,6 +140,9 @@ export function useCart() {
         title: 'Order Placed!',
         description: `Your order #${newOrderRef.id.substring(0, 7)} has been successfully placed.`,
       });
+      
+      // Clear the local cart after successful order
+      setItems([]);
       
       return newOrderRef.id;
 
@@ -162,7 +164,13 @@ export function useCart() {
     }
   }
 
-  const itemCount = items ? items.reduce((total, item) => total + item.quantity, 0) : 0;
 
-  return { items: items || [], isLoading, error, addItem, updateItemQuantity, removeItem, placeOrder, subtotal, itemCount };
+  const subtotal = items.reduce((acc, item) => {
+    const price = parseFloat(item.price.replace('£', ''));
+    return acc + price * item.quantity;
+  }, 0);
+
+  const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+
+  return { items, isLoading, error, addItem, updateItemQuantity, removeItem, placeOrder, subtotal, itemCount };
 }
