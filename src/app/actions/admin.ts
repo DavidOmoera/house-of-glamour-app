@@ -37,7 +37,6 @@ export async function upsertProduct(productData: ProductFormData) {
         
         const docData = {
             ...data,
-            price: `£${data.price}`, // Assuming price is entered as a number
             updatedAt: new Date(),
         };
 
@@ -75,4 +74,3 @@ export async function deleteProduct(productId: string) {
         return { success: false, message: error.message };
     }
 }
-

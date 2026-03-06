@@ -1,52 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { MapPin } from 'lucide-react';
+import { useCurrency } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
-interface LocationData {
-  city: string;
-  country_name: string;
-  country_code: string;
-  error?: boolean;
-  reason?: string;
-}
-
 export default function LocationDisplay() {
-  const [location, setLocation] = useState<LocationData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchLocation = async () => {
-      try {
-        const response = await fetch('https://ipapi.co/json/');
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
-        }
-        const data: LocationData = await response.json();
-        if (data.error) {
-          throw new Error(data.reason);
-        }
-        setLocation(data);
-      } catch (error) {
-        console.error('Failed to fetch location:', error);
-        // Set location to null to hide the component on error
-        setLocation(null);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchLocation();
-  }, []); // Empty dependency array ensures this runs once on mount
+  const { location, isLoading, currency } = useCurrency();
 
   if (isLoading) {
-    return <Skeleton className="h-6 w-24 rounded-md hidden md:block" />;
+    return <Skeleton className="h-6 w-28 rounded-md hidden md:block" />;
   }
 
   if (!location) {
-    // Don't render anything if location fetching failed or returned no data
     return null;
   }
 
@@ -60,6 +25,7 @@ export default function LocationDisplay() {
         className="h-auto rounded-sm"
       />
       <span>{location.city}</span>
+      <span className='font-semibold'>{currency}</span>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useUser, useFirestore, useCollection, useMemoFirebase, type WithId } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useCurrency, type WithId } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { type Order } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,6 +48,7 @@ function OrderHistorySkeleton() {
 export default function OrderHistoryPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const { formatCurrency } = useCurrency();
 
   const ordersQuery = useMemoFirebase(
     () => (user ? query(collection(firestore, 'users', user.uid, 'orders'), orderBy('orderDate', 'desc')) : null),
@@ -103,7 +104,7 @@ export default function OrderHistoryPage() {
               </CardContent>
               <Separator />
               <CardFooter className="py-4 flex justify-between items-center">
-                <span className="text-lg font-semibold">Total: £{order.totalAmount.toFixed(2)}</span>
+                <span className="text-lg font-semibold">Total: {formatCurrency(order.totalAmount)}</span>
                 <Button variant="ghost" asChild>
                     <Link href={`/orders/${order.id}`}>View Details <ArrowRight className="ml-2 h-4 w-4"/></Link>
                 </Button>

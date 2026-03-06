@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useCollection, useFirestore, useMemoFirebase, type WithId } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useCurrency, type WithId } from '@/firebase';
 import { collection, collectionGroup, query } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateUserStatus, updateOrderStatus, deleteProduct } from '@/app/actions/admin';
@@ -101,6 +101,7 @@ function UsersView() {
 function OrdersView() {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { formatCurrency } = useCurrency();
   const ordersQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'orders')), [firestore]);
   const { data: orders, isLoading } = useCollection<WithId<Order>>(ordersQuery);
 
@@ -136,7 +137,7 @@ function OrdersView() {
             <TableCell className="font-mono text-xs">{order.id}</TableCell>
             <TableCell>{userMap.get(order.userId) || 'N/A'}</TableCell>
             <TableCell>{order.orderDate.toDate().toLocaleDateString()}</TableCell>
-            <TableCell>£{order.totalAmount.toFixed(2)}</TableCell>
+            <TableCell>{formatCurrency(order.totalAmount)}</TableCell>
             <TableCell>
                <Select
                   defaultValue={order.orderStatus}
@@ -171,6 +172,7 @@ function OrdersView() {
 function ProductsView() {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { formatCurrency } = useCurrency();
   const productsQuery = useMemoFirebase(() => collection(firestore, 'products'), [firestore]);
   const { data: products, isLoading } = useCollection<WithId<Product>>(productsQuery);
   const [isFormOpen, setFormOpen] = useState(false);
@@ -199,7 +201,7 @@ function ProductsView() {
             <DialogHeader>
               <DialogTitle>{selectedProduct ? 'Edit Product' : 'Create New Product'}</DialogTitle>
             </DialogHeader>
-            <ProductForm product={selectedProduct} onFinished={() => setFormOpen(false)} />
+            <ProductForm product={selectedProduct as ProductFormData | null} onFinished={() => setFormOpen(false)} />
           </DialogContent>
         </Dialog>
       </div>
@@ -217,7 +219,7 @@ function ProductsView() {
             <TableRow key={product.id}>
               <TableCell>{product.name}</TableCell>
               <TableCell><Badge variant="outline">{product.category}</Badge></TableCell>
-              <TableCell>{product.price}</TableCell>
+              <TableCell>{formatCurrency(product.price)}</TableCell>
               <TableCell className="text-right">
                 <Button variant="ghost" size="icon" onClick={() => { setSelectedProduct(product); setFormOpen(true); }}>
                   <Edit className="h-4 w-4" />

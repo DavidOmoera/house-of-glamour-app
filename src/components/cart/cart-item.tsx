@@ -9,6 +9,7 @@ import { useCart } from '@/hooks/use-cart';
 import { Button } from '../ui/button';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { Input } from '../ui/input';
+import { useCurrency } from '@/firebase';
 
 interface CartItemProps {
   item: CartLineItem;
@@ -16,6 +17,7 @@ interface CartItemProps {
 
 export default function CartItem({ item }: CartItemProps) {
   const { updateItemQuantity, removeItem } = useCart();
+  const { formatCurrency } = useCurrency();
   const image = PlaceHolderImages.find((img) => img.id === item.image);
 
   return (
@@ -35,7 +37,7 @@ export default function CartItem({ item }: CartItemProps) {
         <Link href={`/products/${item.productId}`} className="font-semibold hover:underline">
           {item.name}
         </Link>
-        <p className="text-sm text-muted-foreground">{item.price}</p>
+        <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
         <p className="text-sm text-muted-foreground">Size: {item.size}</p>
         <div className="mt-2 flex items-center gap-2">
            <Button

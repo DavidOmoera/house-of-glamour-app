@@ -1,3 +1,4 @@
+
 import type { Timestamp } from 'firebase/firestore';
 import type { Product as DataProduct } from '@/lib/data';
 import { PersonalizedOutfitRecommendationsInput } from '@/ai/flows/personalized-outfit-recommendations-flow';
@@ -33,7 +34,7 @@ export interface OrderLineItem {
   orderId: string;
   productId: string;
   quantity: number;
-  priceAtPurchase: string;
+  priceAtPurchase: number;
   name: string;
   image: string;
   size: string;
@@ -41,24 +42,17 @@ export interface OrderLineItem {
 
 export type Product = DataProduct;
 
-export interface Course {
-  id: string;
-  name: string;
-  description: string;
-  duration: string;
-  price: number;
-  curriculumOverview: string;
-  startDate: Timestamp;
-  enrollmentStatus: 'open' | 'closed' | 'full';
-  imageId: string;
-}
-
-export type ProductFormData = Omit<Product, 'id' | 'images' | 'details'> & {
+export type ProductFormData = {
     id?: string;
+    name: string;
+    description: string;
+    price: number;
+    category: 'ready-to-wear' | 'bespoke' | 'wedding-guest';
+    details: string; // This is a string joined by '\n' for the textarea
     images: string[];
-    details: string;
+    featured: boolean;
+    availableSizes?: string[];
 };
-
 
 export interface CartLineItem {
     id: string;
@@ -66,7 +60,7 @@ export interface CartLineItem {
     quantity: number;
     size: string; 
     name: string;
-    price: string;
+    price: number;
     image: string;
 }
 

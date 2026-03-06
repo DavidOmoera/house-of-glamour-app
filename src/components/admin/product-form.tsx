@@ -21,11 +21,12 @@ const formSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(3, 'Name must be at least 3 characters'),
   description: z.string().min(10, 'Description must be at least 10 characters'),
-  price: z.preprocess((a) => parseFloat(z.string().parse(a)), z.number().positive('Price must be a positive number')),
+  price: z.preprocess((a) => parseFloat(z.string().parse(a)), z.number().nonnegative('Price must be a positive number')),
   category: z.enum(['ready-to-wear', 'bespoke', 'wedding-guest']),
   details: z.string().transform(val => val.split('\n').filter(Boolean)),
   images: z.array(z.string()).default(['rtw-1']), // Default image, should be improved
   featured: z.boolean().default(false),
+  availableSizes: z.string().optional().transform(val => val ? val.split(',').map(s => s.trim()).filter(Boolean) : []),
 });
 
 interface ProductFormProps {
@@ -39,33 +40,39 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: product ? {
       ...product,
-      price: product.price.replace('£', ''),
       details: product.details.join('\n'),
+      availableSizes: product.availableSizes?.join(', ')
     } : {
+      name: '',
+      description: '',
+      price: 0,
+      category: 'ready-to-wear',
       featured: false,
       details: '',
-      images: ['rtw-1']
+      images: ['rtw-1'],
+      availableSizes: ''
     }
   });
   
   useEffect(() => {
     const defaultValues = product ? {
       ...product,
-      price: product.price.replace('£', ''),
-      details: product.details.join('\n'),
+      details: Array.isArray(product.details) ? product.details.join('\n') : product.details,
+      availableSizes: product.availableSizes?.join(', ')
     } : {
       name: '',
       description: '',
-      price: '',
+      price: 0,
       category: 'ready-to-wear',
       featured: false,
       details: '',
-      images: ['rtw-1']
+      images: ['rtw-1'],
+      availableSizes: ''
     };
     reset(defaultValues as any);
   }, [product, reset]);
 
-  const onSubmit = async (data: ProductFormData) => {
+  const onSubmit = async (data: any) => {
     const result = await upsertProduct(data);
     if (result.success) {
       toast({ title: 'Success', description: result.message });
@@ -85,9 +92,9 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
       
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="grid gap-2">
-            <Label htmlFor="price">Price (£)</Label>
+            <Label htmlFor="price">Price (in GBP)</Label>
             <Input id="price" type="number" step="0.01" {...register('price')} />
-            {errors.price && <p className="text-destructive text-sm mt-1">{errors.price.message}</p>}
+            {errors.price && <p className="text-destructive text-sm mt-1">{errors.price.message as string}</p>}
         </div>
         <div className="grid gap-2">
             <Label htmlFor="category">Category</Label>
@@ -118,9 +125,15 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
       </div>
 
        <div className="grid gap-2">
-        <Label htmlFor="details">Details</Label>
-          <Textarea id="details" {...register('details')} placeholder="One detail per line" />
-          {errors.details && <p className="text-destructive text-sm mt-1">{errors.details.message}</p>}
+        <Label htmlFor="details">Details (one per line)</Label>
+          <Textarea id="details" {...register('details')} placeholder="100% Silk&#x0a;Hand-sewn&#x0a;Dry clean only" />
+          {errors.details && <p className="text-destructive text-sm mt-1">{errors.details.message as string}</p>}
+      </div>
+
+      <div className="grid gap-2">
+        <Label htmlFor="availableSizes">Available Sizes (comma-separated)</Label>
+        <Input id="availableSizes" {...register('availableSizes')} placeholder="S, M, L, XL" />
+        {errors.availableSizes && <p className="text-destructive text-sm mt-1">{errors.availableSizes.message as string}</p>}
       </div>
 
       <div className="flex items-center gap-2">

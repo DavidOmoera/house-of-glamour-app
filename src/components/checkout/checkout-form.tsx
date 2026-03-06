@@ -12,9 +12,12 @@ import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { PaystackButton } from './paystack-button';
 import { ShoppingCart } from 'lucide-react';
 import { Button } from '../ui/button';
+import { useCurrency } from '@/firebase';
+import type { CartLineItem } from '@/lib/types';
 
 
-function CartSummaryItem({ item }: { item: any }) {
+function CartSummaryItem({ item }: { item: CartLineItem }) {
+  const { formatCurrency } = useCurrency();
   const image = PlaceHolderImages.find((img) => img.id === item.image);
   return (
     <div className="flex items-center gap-4 py-2">
@@ -23,9 +26,9 @@ function CartSummaryItem({ item }: { item: any }) {
       </div>
       <div className="flex-1">
         <p className="font-semibold">{item.name}</p>
-        <p className="text-sm text-muted-foreground">{item.price} x {item.quantity}</p>
+        <p className="text-sm text-muted-foreground">{formatCurrency(item.price)} x {item.quantity}</p>
       </div>
-      <p className="font-medium">£{(parseFloat(item.price.replace('£', '')) * item.quantity).toFixed(2)}</p>
+      <p className="font-medium">{formatCurrency(item.price * item.quantity)}</p>
     </div>
   );
 }
@@ -33,6 +36,7 @@ function CartSummaryItem({ item }: { item: any }) {
 
 export default function CheckoutForm() {
   const { items, subtotal, isLoading: isCartLoading } = useCart();
+  const { formatCurrency } = useCurrency();
 
   if (isCartLoading) {
     return <Skeleton className="h-96 w-full" />
@@ -68,7 +72,7 @@ export default function CheckoutForm() {
           <CardFooter className="flex flex-col items-stretch gap-2 py-4">
             <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span>£{subtotal.toFixed(2)}</span>
+                <span>{formatCurrency(subtotal)}</span>
             </div>
             <div className="flex justify-between">
                 <span className="text-muted-foreground">Shipping</span>
@@ -77,7 +81,7 @@ export default function CheckoutForm() {
             <Separator />
              <div className="flex justify-between font-bold text-lg">
                 <span>Total</span>
-                <span>£{subtotal.toFixed(2)}</span>
+                <span>{formatCurrency(subtotal)}</span>
             </div>
           </CardFooter>
         </Card>

@@ -1,7 +1,7 @@
 
 'use client';
 import { notFound, useParams } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, type WithId } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, useCurrency, type WithId } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { type Order, type OrderLineItem } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -26,6 +26,8 @@ const orderStatusDetails: { [key: string]: { text: string; icon: React.ElementTy
 
 function OrderLineItemCard({ item }: { item: WithId<OrderLineItem> }) {
   const image = PlaceHolderImages.find((img) => img.id === item.image);
+  const { formatCurrency } = useCurrency();
+
   return (
     <div className="flex items-center gap-4 py-2">
       <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-md border">
@@ -35,9 +37,9 @@ function OrderLineItemCard({ item }: { item: WithId<OrderLineItem> }) {
         <Link href={`/products/${item.productId}`} className="font-semibold hover:underline">
           {item.name}
         </Link>
-        <p className="text-sm text-muted-foreground">{item.priceAtPurchase} x {item.quantity}</p>
+        <p className="text-sm text-muted-foreground">{formatCurrency(item.priceAtPurchase)} x {item.quantity}</p>
       </div>
-      <p className="font-medium">£{(parseFloat(item.priceAtPurchase.replace('£', '')) * item.quantity).toFixed(2)}</p>
+      <p className="font-medium">{formatCurrency(item.priceAtPurchase * item.quantity)}</p>
     </div>
   );
 }
@@ -46,6 +48,7 @@ export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useUser();
   const firestore = useFirestore();
+  const { formatCurrency } = useCurrency();
 
   const orderRef = useMemoFirebase(
     () => (user ? doc(firestore, 'users', user.uid, 'orders', id) : null),
@@ -114,16 +117,16 @@ export default function OrderDetailPage() {
                  <CardContent className="space-y-4">
                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Subtotal</span>
-                        <span>£{order.totalAmount.toFixed(2)}</span>
+                        <span>{formatCurrency(order.totalAmount)}</span>
                     </div>
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Shipping</span>
-                        <span>£0.00</span>
+                        <span>Free</span>
                     </div>
                     <Separator />
                     <div className="flex justify-between font-bold text-lg">
                         <span>Total</span>
-                        <span>£{order.totalAmount.toFixed(2)}</span>
+                        <span>{formatCurrency(order.totalAmount)}</span>
                     </div>
                  </CardContent>
             </Card>

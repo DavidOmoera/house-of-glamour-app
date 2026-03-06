@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/hooks/use-cart';
-import { useUser } from '@/firebase';
+import { useUser, useCurrency } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
@@ -18,6 +18,7 @@ declare global {
         email: string;
         amount: number;
         ref: string;
+        currency: string;
         callback: (response: any) => void;
         onClose: () => void;
       }): {
@@ -30,6 +31,7 @@ declare global {
 export function PaystackButton() {
   const { user } = useUser();
   const { subtotal, placeOrder } = useCart();
+  const { currency } = useCurrency();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -58,8 +60,9 @@ export function PaystackButton() {
     const paystack = window.PaystackPop.setup({
       key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
       email: user.email,
-      amount: Math.round(subtotal * 100), // Amount in kobo
+      amount: Math.round(subtotal * 100), // Amount in smallest currency unit (kobo/pence/cents)
       ref: `HOG-${Date.now()}`,
+      currency: currency, // Pass the detected currency
       callback: async (response: any) => {
         // Payment successful
         toast({ title: 'Payment successful!', description: `Reference: ${response.reference}` });

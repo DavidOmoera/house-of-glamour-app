@@ -166,8 +166,7 @@ export function useCart() {
 
 
   const subtotal = items.reduce((acc, item) => {
-    const price = parseFloat(item.price.replace('£', ''));
-    return acc + price * item.quantity;
+    return acc + item.price * item.quantity;
   }, 0);
 
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);

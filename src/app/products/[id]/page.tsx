@@ -1,6 +1,6 @@
 'use client';
 import { notFound, useParams } from 'next/navigation';
-import { useDoc, useFirestore, useMemoFirebase, useUser, type WithId } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useUser, useCurrency, type WithId } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { type Product } from '@/lib/types';
 import Image from 'next/image';
@@ -37,6 +37,7 @@ export default function ProductDetailPage() {
   const { user } = useUser();
   const { addItem } = useCart();
   const { toast } = useToast();
+  const { formatCurrency } = useCurrency();
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
   const productRef = useMemoFirebase(() => doc(firestore, 'products', id), [firestore, id]);
@@ -108,7 +109,7 @@ export default function ProductDetailPage() {
               {categoryLabels[product.category]}
             </Badge>
             <h1 className="text-3xl md:text-4xl font-bold !font-headline">{product.name}</h1>
-            <p className="text-3xl text-secondary mt-2">{product.price}</p>
+            <p className="text-3xl text-secondary mt-2">{formatCurrency(product.price)}</p>
           </div>
           
           {product.category === 'bespoke' && (
@@ -139,8 +140,8 @@ export default function ProductDetailPage() {
               </div>
           )}
 
-          <Button onClick={handleAddToCart} size="lg" disabled={product.category !== 'bespoke' && !selectedSize}>
-            {product.category === 'bespoke' ? 'Inquire for Bespoke' : 'Add to Cart'}
+          <Button onClick={handleAddToCart} size="lg" disabled={product.category !== 'bespoke' && !selectedSize && product.price > 0}>
+            {product.price === 0 ? 'Inquire for Bespoke' : 'Add to Cart'}
           </Button>
           <Separator />
           <div>

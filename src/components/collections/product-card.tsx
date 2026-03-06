@@ -4,6 +4,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Badge } from '@/components/ui/badge';
 import type { Product } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useCurrency } from '@/firebase';
 
 interface ProductCardProps {
   product: Product;
@@ -11,6 +12,7 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const image = PlaceHolderImages.find((img) => img.id === product.images[0]);
+  const { formatCurrency } = useCurrency();
 
   const categoryLabels: Record<Product['category'], string> = {
     'ready-to-wear': 'Ready to Wear',
@@ -45,7 +47,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         </CardTitle>
       </CardContent>
       <CardFooter className="p-4 pt-0">
-        <p className="text-base font-semibold text-secondary">{product.price}</p>
+        <p className="text-base font-semibold text-secondary">{formatCurrency(product.price)}</p>
       </CardFooter>
     </Card>
   );

@@ -16,12 +16,13 @@ import { Badge } from '../ui/badge';
 import CartItem from './cart-item';
 import { ScrollArea } from '../ui/scroll-area';
 import { Separator } from '../ui/separator';
-import { useUser } from '@/firebase';
+import { useUser, useCurrency } from '@/firebase';
 import Link from 'next/link';
 
 export function CartSheet() {
   const { user } = useUser();
   const { items, itemCount, subtotal } = useCart();
+  const { formatCurrency } = useCurrency();
   
   return (
     <Sheet>
@@ -52,7 +53,7 @@ export function CartSheet() {
               <div className="w-full space-y-4">
                 <div className="flex justify-between text-lg font-semibold">
                   <span>Subtotal</span>
-                  <span>£{subtotal.toFixed(2)}</span>
+                  <span>{formatCurrency(subtotal)}</span>
                 </div>
                 <SheetClose asChild>
                   <Button asChild className="w-full" size="lg">
