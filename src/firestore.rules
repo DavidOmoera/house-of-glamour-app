@@ -2,82 +2,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // HELPER FUNCTIONS
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isAdmin() {
-      // Check for a document in roles_admin collection where the doc ID is the user's UID
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-    }
-
-    // COLLECTION GROUP QUERIES (FOR ADMINS)
-    match /{path=**}/orders/{orderId} { allow list, get: if isAdmin(); }
-    match /{path=**}/bespokeInquiries/{inquiryId} { allow list, get: if isAdmin(); }
-    match /{path=**}/consultationBookings/{bookingId} { allow list, get: if isAdmin(); }
-    match /{path=**}/enrollments/{enrollmentId} { allow list, get: if isAdmin(); }
-
-    // GLOBAL & PUBLIC COLLECTIONS
-    match /collections/{collectionId} { allow get, list: if true; allow write: if isAdmin(); }
-    match /products/{productId} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-      match /images/{imageId} { allow get, list: if true; allow write: if isAdmin(); }
-    }
-    match /courses/{courseId} { allow get, list: if true; allow write: if isAdmin(); }
-    match /contactInquiries/{inquiryId} {
-      allow create: if true;
-      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow list, update, delete: if isAdmin();
-    }
-    
-    // ADMIN-ONLY COLLECTIONS
-    match /roles_admin/{adminId} {
-      allow get: if isOwner(adminId);
-      allow list, write: if false;
-    }
-
-    // USER-SPECIFIC DATA & SUBCOLLECTIONS
-    match /users/{userId} {
-      // User's own profile document
-      allow create: if isOwner(userId);
-      allow get, update: if isOwner(userId) || isAdmin();
-      allow list, delete: if isAdmin();
-      
-      // --- CART: Allows a user to list their cart and manage items within it --- //
-      match /cart { allow list: if isOwner(userId); }
-      match /cart/{cartItemId} { allow get, write: if isOwner(userId); }
-
-      // --- ORDERS --- //
-      match /orders { allow list: if isOwner(userId) || isAdmin(); }
-      match /orders/{orderId} {
-        allow get, create: if isOwner(userId) || isAdmin();
-        allow update: if isOwner(userId) || isAdmin();
-        allow delete: if false; // Orders should not be deleted
-
-        match /lineItems { allow list: if isOwner(userId); }
-        match /lineItems/{lineItemId} { allow get, write: if isOwner(userId); }
-      }
-      
-      // --- SAVED CREATIONS --- //
-      match /savedCreations { allow list: if isOwner(userId); }
-      match /savedCreations/{creationId} { allow get, write: if isOwner(userId); }
-      
-      // --- OTHER USER-OWNED SUBCOLLECTIONS --- //
-      match /bespokeInquiries { allow list: if isOwner(userId) || isAdmin(); }
-      match /bespokeInquiries/{inquiryId} { allow get, write: if isOwner(userId) || isAdmin(); }
-      
-      match /consultationBookings { allow list: if isOwner(userId) || isAdmin(); }
-      match /consultationBookings/{bookingId} { allow get, write: if isOwner(userId) || isAdmin(); }
-      
-      match /enrollments { allow list: if isOwner(userId) || isAdmin(); }
-      match /enrollments/{enrollmentId} { allow get, write: if isOwner(userId) || isAdmin(); }
+    // WARNING: These rules are permissive and are intended for development only.
+    // They allow any authenticated user to read and write to any part of the database.
+    // Secure rules should be re-established before deploying to production.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
