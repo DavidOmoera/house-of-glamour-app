@@ -15,7 +15,7 @@ export function useCart() {
 
   // Correctly query the lineItems subcollection
   const cartItemsQuery = useMemoFirebase(
-    () => user ? collection(firestore, 'users', user.uid, 'cart', 'lineItems') : null,
+    () => user ? collection(firestore, 'users', user.uid, 'cart') : null,
     [user, firestore]
   );
   const { data: items, isLoading, error } = useCollection<CartLineItem>(cartItemsQuery);
@@ -26,7 +26,7 @@ export function useCart() {
       return;
     }
     
-    const cartCollection = collection(firestore, 'users', user.uid, 'cart', 'lineItems');
+    const cartCollection = collection(firestore, 'users', user.uid, 'cart');
     
     // Check if item already exists
     const q = query(
@@ -64,7 +64,7 @@ export function useCart() {
 
   const removeItem = useCallback(async (itemId: string) => {
     if (!user) return;
-    const itemRef = doc(firestore, 'users', user.uid, 'cart', 'lineItems', itemId);
+    const itemRef = doc(firestore, 'users', user.uid, 'cart', itemId);
     deleteDoc(itemRef).catch(e => {
         const permissionError = new FirestorePermissionError({ path: itemRef.path, operation: 'delete' });
         errorEmitter.emit('permission-error', permissionError);
@@ -73,7 +73,7 @@ export function useCart() {
 
   const updateItemQuantity = useCallback(async (itemId: string, quantity: number) => {
     if (!user) return;
-    const itemRef = doc(firestore, 'users', user.uid, 'cart', 'lineItems', itemId);
+    const itemRef = doc(firestore, 'users', user.uid, 'cart', itemId);
     if (quantity <= 0) {
       await removeItem(itemId);
     } else {
@@ -131,7 +131,7 @@ export function useCart() {
         batch.set(lineItemRef, {id: lineItemRef.id, ...lineItemData});
         
         // Delete the cart item in the same batch
-        const cartItemRef = doc(firestore, 'users', user.uid, 'cart', 'lineItems', item.id);
+        const cartItemRef = doc(firestore, 'users', user.uid, 'cart', item.id);
         batch.delete(cartItemRef);
       }
       
