@@ -38,7 +38,7 @@ service cloud.firestore {
       
       // Allow the owner of the user document to perform all actions on their own cart items.
       match /cart/{cartItemId} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if request.auth.uid == userId;
       }
 
       match /bespokeInquiries/{inquiryId} {
