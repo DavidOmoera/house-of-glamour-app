@@ -22,6 +22,7 @@ import { ThemeToggle } from '../theme-toggle';
 import { useUser } from '@/firebase';
 import { Separator } from '../ui/separator';
 import LocationDisplay from '../location-display';
+import { useAdmin } from '@/hooks/use-admin';
 
 const navLinks = [
   { href: '/collections/all', label: 'Collections' },
@@ -36,13 +37,18 @@ export default function Header() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user } = useUser();
+  const { isAdmin } = useAdmin();
+
+  const displayedNavLinks = isAdmin
+    ? navLinks.filter((link) => link.href !== '/pricing')
+    : navLinks;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-36 items-center">
         <Logo />
         <nav className="hidden md:flex md:ml-6 gap-6 text-sm font-medium">
-          {navLinks.map((link) => (
+          {displayedNavLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -75,7 +81,7 @@ export default function Header() {
                   </SheetTitle>
                 </SheetHeader>
                 <nav className="mt-8 flex flex-col gap-6 text-lg font-medium">
-                  {navLinks.map((link) => (
+                  {displayedNavLinks.map((link) => (
                     <Link
                       key={link.href}
                       href={link.href}
@@ -110,5 +116,3 @@ export default function Header() {
     </header>
   );
 }
-
-  
