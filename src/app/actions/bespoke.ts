@@ -3,8 +3,12 @@
 
 import { bespokeDesignAssistant, BespokeDesignAssistantInput, BespokeDesignAssistantOutput } from "@/ai/flows/bespoke-design-assistant";
 import { z } from "zod";
+import { initializeAdminApp } from "@/lib/firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
+import type { UserProfile } from "@/lib/types";
 
 const InputSchema = z.object({
+  userId: z.string().optional(),
   userDescription: z.string().min(10, "Please describe your vision in more detail."),
   occasion: z.string().min(3, "Please specify the occasion."),
   preferredStyle: z.string().min(3, "Please describe your preferred style."),
@@ -26,12 +30,16 @@ export type BespokeFormState = {
   issues?: string[];
 };
 
+const FREE_GENERATION_LIMIT = 10;
+
 export async function getBespokeSuggestions(
   prevState: BespokeFormState,
   formData: FormData
 ): Promise<BespokeFormState> {
+  const userId = formData.get("userId") as string | null;
 
   const data = {
+    userId: userId,
     userDescription: formData.get("userDescription"),
     occasion: formData.get("occasion"),
     preferredStyle: formData.get("preferredStyle"),
@@ -45,6 +53,7 @@ export async function getBespokeSuggestions(
   };
 
   const dataToValidate = {
+    userId: data.userId || undefined,
     userDescription: data.userDescription,
     occasion: data.occasion,
     preferredStyle: data.preferredStyle,
@@ -69,11 +78,51 @@ export async function getBespokeSuggestions(
     };
   }
 
+  if (!userId) {
+    return { message: "Please sign in to use the Bespoke Design Assistant." };
+  }
+
+  const { db } = await initializeAdminApp();
+  const adminRef = db.collection('roles_admin').doc(userId);
+  const adminDoc = await adminRef.get();
+  const isAdmin = adminDoc.exists;
+
+  if (!isAdmin) {
+    const userRef = db.collection('users').doc(userId);
+    const userDoc = await userRef.get();
+
+    if (!userDoc.exists) {
+      return { message: "User profile not found." };
+    }
+
+    const userData = userDoc.data() as UserProfile;
+    const generationsUsed = userData.aiGenerationsUsed || 0;
+
+    if (generationsUsed >= FREE_GENERATION_LIMIT) {
+       const subsRef = db.collection('users').doc(userId).collection('subscriptions');
+       const activeSubSnapshot = await subsRef.where('status', 'in', ['trialing', 'active']).limit(1).get();
+       
+       if (activeSubSnapshot.empty) {
+         return {
+           message: "out_of_generations",
+           fields: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? '')])),
+         };
+       }
+    }
+  }
+
+
   try {
     const result = await bespokeDesignAssistant(validatedFields.data as BespokeDesignAssistantInput);
     if (!result) {
       return { message: "Sorry, we couldn't generate suggestions at this time. Please try again." };
     }
+    
+    if (!isAdmin) {
+      const userRef = db.collection('users').doc(userId);
+      await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
+    }
+
     return { message: "success", suggestions: result };
   } catch (error) {
     console.error(error);

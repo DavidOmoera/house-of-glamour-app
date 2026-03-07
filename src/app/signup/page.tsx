@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from "next/image";
@@ -47,6 +48,7 @@ const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => 
         profileImageUrl: user.photoURL,
         role: 'customer' as const,
         status: 'active' as const,
+        aiGenerationsUsed: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };
@@ -78,11 +80,11 @@ export default function SignupPage() {
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
-          toast({ title: "Account created successfully!" });
           const additionalUserInfo = getAdditionalUserInfo(result);
           if (additionalUserInfo?.isNewUser) {
             createUserProfileDocument(firestore, result.user);
           }
+          toast({ title: "Account created successfully!" });
           router.push('/');
         } else {
             setIsProcessingRedirect(false);
@@ -101,10 +103,10 @@ export default function SignupPage() {
   }, [auth, toast, firestore, router]);
 
   useEffect(() => {
-    if (!isUserLoading && user) {
+    if (!isUserLoading && !isProcessingRedirect && user) {
       router.push('/');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, isProcessingRedirect, router]);
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
@@ -144,9 +146,14 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName });
       
-      const user = userCredential.user;
-      const profileUser = { ...user, displayName };
-      createUserProfileDocument(firestore, profileUser as FirebaseUser);
+      // Create a user object that includes the displayName for the profile document
+      const userWithDisplayName = {
+        ...userCredential.user,
+        displayName: displayName,
+        photoURL: userCredential.user.photoURL // ensure photoURL is carried over if it exists
+      };
+      
+      createUserProfileDocument(firestore, userWithDisplayName as FirebaseUser);
 
       toast({ title: "Account created successfully!" });
       // The useEffect for `user` will handle the redirect.

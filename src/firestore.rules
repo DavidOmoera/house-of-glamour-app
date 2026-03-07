@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -14,7 +15,7 @@ service cloud.firestore {
 
     // --- PUBLIC-READABLE COLLECTIONS ---
     // Anyone can read products, collections, and courses. Only admins can modify them.
-    match /(products|collections|courses)/{docId} {
+    match /(products|collections|courses|plans)/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }

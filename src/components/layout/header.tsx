@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -27,6 +28,7 @@ const navLinks = [
   { href: '/bespoke-assistant', label: 'Bespoke Assistant' },
   { href: '/style-assistant', label: 'Doam AI Style Assistant' },
   { href: '/academy', label: 'Fashion Academy' },
+  { href: '/pricing', label: 'Pricing' },
   { href: '/contact', label: 'Contact' },
 ];
 

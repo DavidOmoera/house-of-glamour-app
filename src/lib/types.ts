@@ -13,6 +13,8 @@ export interface UserProfile {
   status: 'active' | 'blocked';
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  aiGenerationsUsed: number;
+  subscriptionId?: string;
 }
 
 export interface Address {
@@ -90,4 +92,26 @@ export interface ContactInquiry {
   message: string;
   submittedAt: Timestamp;
   status: 'new' | 'in progress' | 'resolved';
+}
+
+export interface Subscription {
+  id: string;
+  userId: string;
+  tier: 'pro' | 'premium';
+  status: 'trialing' | 'active' | 'canceled' | 'past_due';
+  trialEndsAt?: Timestamp;
+  endsAt?: Timestamp;
+  paystackPlanCode: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  currency: string;
+  features: string[];
+  paystackPlanCode: string;
 }

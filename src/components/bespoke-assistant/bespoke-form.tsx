@@ -5,7 +5,8 @@ import React, { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Image from "next/image";
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Bot, Loader, Sparkles, Wand2, Upload, X } from "lucide-react";
+import Link from 'next/link';
+import { ArrowRight, Bot, Loader, Sparkles, Wand2, Upload, X, Zap } from "lucide-react";
 import { getBespokeSuggestions, BespokeFormState } from "@/app/actions/bespoke";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -14,6 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "../ui/badge";
+import { useUser } from "@/firebase";
+import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -34,6 +37,7 @@ function SubmitButton() {
 }
 
 function BespokeAssistantFormInner() {
+  const { user } = useUser();
   const searchParams = useSearchParams();
   const userDescriptionFromUrl = searchParams.get('userDescription') || '';
   const preferredStyleFromUrl = searchParams.get('preferredStyle') || '';
@@ -49,7 +53,7 @@ function BespokeAssistantFormInner() {
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
 
   useEffect(() => {
-    if (state.message && state.message !== "success" && !state.issues) {
+    if (state.message && state.message !== "success" && state.message !== "out_of_generations" && !state.issues) {
       toast({
         title: "Error",
         description: state.message,
@@ -81,6 +85,18 @@ function BespokeAssistantFormInner() {
 
   return (
     <div>
+      {state.message === "out_of_generations" && (
+        <Alert variant="default" className="border-secondary mb-12">
+          <Zap className="h-4 w-4" />
+          <AlertTitle>You've Used All Your Free Generations</AlertTitle>
+          <AlertDescription>
+            Please upgrade to a subscription to continue using our AI-powered design assistants.
+            <Button asChild variant="link" className="p-0 h-auto ml-2 text-secondary">
+              <Link href="/pricing">View Plans</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       <Card className="mb-12">
         <CardHeader>
             <CardTitle>Your Vision</CardTitle>
@@ -88,6 +104,7 @@ function BespokeAssistantFormInner() {
         </CardHeader>
         <CardContent>
           <form ref={formRef} action={formAction} className="space-y-6">
+            <input type="hidden" name="userId" value={user?.uid || ""} />
             <input type="hidden" name="photoDataUri" value={photoDataUri || ''} />
 
             <div className="space-y-2">

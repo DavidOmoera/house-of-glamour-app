@@ -46,6 +46,14 @@
           "type": "string",
           "description": "Timestamp when the user account was last updated.",
           "format": "date-time"
+        },
+        "aiGenerationsUsed": {
+          "type": "number",
+          "description": "The number of AI generations used by the user."
+        },
+        "subscriptionId": {
+          "type": "string",
+          "description": "The ID of the user's active subscription. (Relationship: Subscription 1:1 User)"
         }
       },
       "required": [
@@ -55,7 +63,8 @@
         "role",
         "status",
         "createdAt",
-        "updatedAt"
+        "updatedAt",
+        "aiGenerationsUsed"
       ]
     },
     "Collection": {
@@ -665,6 +674,40 @@
         }
       },
       "required": ["id", "userId", "createdAt", "originalPrompt", "recommendation"]
+    },
+    "Subscription": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subscription",
+      "type": "object",
+      "description": "Represents a user's subscription to a plan.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "tier": { "type": "string", "enum": ["pro", "premium"] },
+        "status": { "type": "string", "enum": ["trialing", "active", "canceled", "past_due"] },
+        "trialEndsAt": { "type": "string", "format": "date-time" },
+        "endsAt": { "type": "string", "format": "date-time" },
+        "paystackPlanCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "tier", "status", "createdAt", "updatedAt"]
+    },
+    "Plan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Plan",
+      "type": "object",
+      "description": "Represents a subscription plan.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "currency": { "type": "string" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "paystackPlanCode": { "type": "string" }
+      },
+      "required": ["id", "name", "price", "currency", "paystackPlanCode"]
     }
   },
   "auth": {
@@ -688,6 +731,18 @@
               "name": "userId",
               "description": "The unique ID of the user, corresponding to `request.auth.uid`."
             }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/subscriptions/{subscriptionId}",
+        "definition": {
+          "entityName": "Subscription",
+          "schema": { "$ref": "#/backend/entities/Subscription" },
+          "description": "Stores user subscription details. Only the user can read/write their own subscription. Admins can manage all subscriptions.",
+          "params": [
+            { "name": "userId", "description": "The unique ID of the user." },
+            { "name": "subscriptionId", "description": "The unique ID of the subscription." }
           ]
         }
       },
@@ -736,6 +791,17 @@
               "name": "productId",
               "description": "The unique ID of the product."
             }
+          ]
+        }
+      },
+      {
+        "path": "/plans/{planId}",
+        "definition": {
+          "entityName": "Plan",
+          "schema": { "$ref": "#/backend/entities/Plan" },
+          "description": "Publicly viewable subscription plans. All users can read. Only admins can create/update.",
+          "params": [
+            { "name": "planId", "description": "The unique ID of the plan." }
           ]
         }
       },

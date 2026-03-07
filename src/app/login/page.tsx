@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from "next/image";
@@ -46,6 +47,7 @@ const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => 
         profileImageUrl: user.photoURL,
         role: 'customer' as const,
         status: 'active' as const,
+        aiGenerationsUsed: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };
@@ -77,10 +79,12 @@ export default function LoginPage() {
       .then((result) => {
         if (result) {
           // If we have a result, it means the user has just signed in via redirect.
-          toast({ title: "Signed in successfully!" });
           const additionalUserInfo = getAdditionalUserInfo(result);
           if (additionalUserInfo?.isNewUser) {
             createUserProfileDocument(firestore, result.user);
+            toast({ title: "Account created successfully!" });
+          } else {
+            toast({ title: "Signed in successfully!" });
           }
           // The sign-in was successful, so we can now redirect to the home page.
           router.push('/');
@@ -105,10 +109,10 @@ export default function LoginPage() {
   useEffect(() => {
     // This effect handles the case where a user who is ALREADY logged in
     // navigates to the login page. We should redirect them to the homepage.
-    if (!isUserLoading && user) {
+    if (!isUserLoading && !isProcessingRedirect && user) {
       router.push('/');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, isProcessingRedirect, router]);
   
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();

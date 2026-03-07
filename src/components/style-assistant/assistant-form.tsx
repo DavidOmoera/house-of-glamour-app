@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useFormStatus } from "react-dom";
@@ -5,7 +6,7 @@ import React, { useActionState, useEffect, useState } from "react";
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from "next/link";
-import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save } from "lucide-react";
+import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save, Zap } from "lucide-react";
 import { getAIRecommendations, FormState, Recommendation } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -207,6 +208,7 @@ function ResultsDisplay({ state }: { state: FormState }) {
 
 
 function AssistantFormInner() {
+  const { user } = useUser();
   const searchParams = useSearchParams();
   const occasion = searchParams.get('occasion') || '';
   const stylePreferences = searchParams.get('stylePreferences') || '';
@@ -222,7 +224,7 @@ function AssistantFormInner() {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (state.message && state.message !== "success") {
+    if (state.message && state.message !== "success" && state.message !== "out_of_generations") {
       toast({
         title: "Error",
         description: state.message,
@@ -232,43 +234,59 @@ function AssistantFormInner() {
   }, [state, toast]);
 
   return (
-    <form action={formAction}>
-      <Card className="mb-12">
-        <CardContent className="p-6">
-          <div className="space-y-6">
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="occasion" className="text-base">Occasion</Label>
-                <p className="text-sm text-muted-foreground">What event are you dressing for? (e.g., wedding, gala, brunch)</p>
-                <Input
-                  id="occasion"
-                  name="occasion"
-                  placeholder="e.g., A summer rooftop wedding"
-                  defaultValue={state.fields?.occasion}
-                  required
-                />
+    <>
+      <form action={formAction}>
+        <input type="hidden" name="userId" value={user?.uid || ""} />
+        <Card className="mb-12">
+          <CardContent className="p-6">
+            <div className="space-y-6">
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="occasion" className="text-base">Occasion</Label>
+                  <p className="text-sm text-muted-foreground">What event are you dressing for? (e.g., wedding, gala, brunch)</p>
+                  <Input
+                    id="occasion"
+                    name="occasion"
+                    placeholder="e.g., A summer rooftop wedding"
+                    defaultValue={state.fields?.occasion}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="stylePreferences" className="text-base">Style Preferences</Label>
+                  <p className="text-sm text-muted-foreground">Describe your personal style. (e.g., minimalist, bold, classic)</p>
+                  <Input
+                    id="stylePreferences"
+                    name="stylePreferences"
+                    placeholder="e.g., Elegant and classic with a modern twist"
+                    defaultValue={state.fields?.stylePreferences}
+                    required
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="stylePreferences" className="text-base">Style Preferences</Label>
-                <p className="text-sm text-muted-foreground">Describe your personal style. (e.g., minimalist, bold, classic)</p>
-                <Input
-                  id="stylePreferences"
-                  name="stylePreferences"
-                  placeholder="e.g., Elegant and classic with a modern twist"
-                  defaultValue={state.fields?.stylePreferences}
-                  required
-                />
+              <div className="text-center">
+                <SubmitButton />
               </div>
             </div>
-            <div className="text-center">
-              <SubmitButton />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </form>
+      
+      {state.message === "out_of_generations" && (
+        <Alert variant="default" className="border-secondary mb-12">
+          <Zap className="h-4 w-4" />
+          <AlertTitle>You've Used All Your Free Generations</AlertTitle>
+          <AlertDescription>
+            Please upgrade to a subscription to continue using our AI-powered style assistants.
+            <Button asChild variant="link" className="p-0 h-auto ml-2 text-secondary">
+              <Link href="/pricing">View Plans</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       
       <ResultsDisplay state={state} />
-    </form>
+    </>
   );
 }
 
