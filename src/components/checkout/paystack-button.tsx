@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -102,6 +103,25 @@ export function PaystackButton() {
       return;
     }
     
+    const handlePaymentSuccess = async (response: any) => {
+        console.log('Paystack payment successful:', response);
+        toast({ title: 'Payment successful! Finalizing your order...' });
+        
+        const orderId = await placeOrder(response.reference);
+        
+        if (orderId) {
+            toast({ title: 'Order placed!', description: 'Redirecting you to your order confirmation.' });
+            // placeOrder handles redirection
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Order Creation Failed',
+                description: `Your payment was successful, but we couldn't create your order. Please contact support with payment reference: ${response.reference}`,
+                duration: 15000
+            });
+        }
+    };
+    
     try {
       await loadPaystackScript();
 
@@ -117,24 +137,8 @@ export function PaystackButton() {
           amount: Math.round(subtotal * 100), // Amount is in kobo
           ref: `HOG-${Date.now()}`,
           currency: 'NGN', // Always use NGN for transactions
-          callback: async (response: any) => {
-              console.log('Paystack payment successful:', response);
-              toast({ title: 'Payment successful! Finalizing your order...' });
-              
-              const orderId = await placeOrder(response.reference);
-              
-              if (orderId) {
-                  toast({ title: 'Order placed!', description: 'Redirecting you to your order confirmation.' });
-                  // placeOrder handles redirection
-              } else {
-                  toast({
-                      variant: 'destructive',
-                      title: 'Order Creation Failed',
-                      description: `Your payment was successful, but we couldn't create your order. Please contact support with payment reference: ${response.reference}`,
-                      duration: 15000
-                  });
-              }
-              // No need to set isProcessing to false here, as page will redirect.
+          callback: (response: any) => {
+              handlePaymentSuccess(response);
           },
           onClose: () => {
               console.log('Paystack popup closed by user.');
