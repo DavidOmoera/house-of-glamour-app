@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from "next/image";
@@ -14,10 +13,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth, useFirestore, useUser } from "@/firebase";
 import { 
     GoogleAuthProvider, 
-    signInWithRedirect, 
+    signInWithPopup,
     signInWithEmailAndPassword, 
     AuthError,
-    getRedirectResult,
     getAdditionalUserInfo,
     type User as FirebaseUser
 } from 'firebase/auth';
@@ -75,7 +73,6 @@ const createOrUpdateUserProfileDocument = (firestore: Firestore, user: FirebaseU
     });
 };
 
-
 export default function LoginPage() {
   const loginImage = PlaceHolderImages.find((img) => img.id === 'login-hero');
   const auth = useAuth();
@@ -84,73 +81,61 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
-  const [isProcessingRedirect, setIsProcessingRedirect] = useState(true); // Start as true
+  const [isGoogleLoading, setGoogleLoading] = useState(false);
+  const [isEmailLoading, setEmailLoading] = useState(false);
 
   useEffect(() => {
-    // This effect runs once on mount to handle the redirect result from Google.
-    // It sets isProcessingRedirect to false when done, allowing the other effect to handle navigation.
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result) {
-          const additionalUserInfo = getAdditionalUserInfo(result);
-          // Always sync profile data from Google, but only set creation-time fields for new users.
-          createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
-          toast({ title: "Signed in successfully!" });
-        }
-        // Whether there was a result or not, we are done processing the redirect.
-        setIsProcessingRedirect(false);
-      })
-      .catch((error) => {
-        console.error("Google Sign-In Redirect Error:", error);
-        const authError = error as AuthError;
+    // If the user is loaded and exists, redirect them to the homepage.
+    if (!isUserLoading && user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
+  
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const result = await signInWithPopup(auth, provider);
+      if (result) {
+        const additionalUserInfo = getAdditionalUserInfo(result);
+        createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
+        toast({ title: "Signed in successfully!" });
+        // The useEffect will handle redirection.
+      }
+    } catch (error) {
+      console.error("Google Sign-In Error:", error);
+      const authError = error as AuthError;
+      // Don't show toast for user closing popup
+      if (authError.code !== 'auth/popup-closed-by-user') {
         toast({
           title: "Uh oh! Something went wrong.",
           description: `Could not sign in with Google: ${authError.message}`,
           variant: "destructive",
         });
-        setIsProcessingRedirect(false); // Stop processing on error too.
-      });
-  }, [auth, toast, firestore]);
-
-  useEffect(() => {
-    // This effect handles the case where a user who is ALREADY logged in
-    // navigates to the login page. It only runs after the redirect has been processed.
-    if (!isUserLoading && !isProcessingRedirect && user) {
-      router.push('/');
-    }
-  }, [user, isUserLoading, isProcessingRedirect, router]);
-  
-  const handleGoogleSignIn = async () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    try {
-      await signInWithRedirect(auth, provider);
-    } catch (error) {
-      console.error("Google Sign-In Error:", error);
-      const authError = error as AuthError;
-      toast({
-        title: "Uh oh! Something went wrong.",
-        description: `Could not start Google Sign-In: ${authError.message}`,
-        variant: "destructive",
-      });
+      }
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
   const handleEmailSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setEmailLoading(true);
     const formData = new FormData(event.currentTarget);
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
 
     if (!email || !password) {
         toast({ title: "Please enter email and password.", variant: "destructive" });
+        setEmailLoading(false);
         return;
     }
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // The useEffect for `user` will handle the redirect.
       toast({ title: "Signed in successfully!" });
+      // The useEffect for `user` will handle the redirect.
     } catch (error) {
         console.error(error);
         const authError = error as AuthError;
@@ -163,12 +148,12 @@ export default function LoginPage() {
             description: description,
             variant: "destructive",
         });
+    } finally {
+        setEmailLoading(false);
     }
   };
 
-  // Show a loading spinner if we are still checking the auth state OR processing a redirect.
-  // This prevents the login form from flashing before we redirect.
-  if (isUserLoading || isProcessingRedirect) {
+  if (isUserLoading) {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin" />
@@ -176,8 +161,8 @@ export default function LoginPage() {
     );
   }
 
-  // If we're done loading and there's still a user, they should have been redirected.
-  // But as a fallback, don't render the form if they are logged in.
+  // If user is already loaded, useEffect will redirect.
+  // This avoids flashing the login form.
   if (user) {
     return null;
   }
@@ -220,7 +205,8 @@ export default function LoginPage() {
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
                 </div>
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="w-full" disabled={isEmailLoading || isGoogleLoading}>
+                    {isEmailLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Sign in
                 </Button>
             </div>
@@ -235,8 +221,8 @@ export default function LoginPage() {
                 </span>
             </div>
           </div>
-          <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-            <GoogleIcon className="mr-2 h-4 w-4" />
+          <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isEmailLoading || isGoogleLoading}>
+             {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
             Sign in with Google
           </Button>
           <div className="mt-4 text-center text-sm">

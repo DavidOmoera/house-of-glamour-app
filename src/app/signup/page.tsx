@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from "next/image";
@@ -14,12 +13,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth, useFirestore, useUser } from "@/firebase";
 import { 
     GoogleAuthProvider, 
-    signInWithRedirect, 
+    signInWithPopup,
     createUserWithEmailAndPassword, 
     AuthError, 
     updateProfile, 
     type User as FirebaseUser,
-    getRedirectResult,
     getAdditionalUserInfo
 } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, type Firestore } from "firebase/firestore";
@@ -86,55 +84,45 @@ export default function SignupPage() {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isProcessingRedirect, setIsProcessingRedirect] = useState(true);
+  const [isGoogleLoading, setGoogleLoading] = useState(false);
+  const [isEmailLoading, setEmailLoading] = useState(false);
 
   useEffect(() => {
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result) {
-          const additionalUserInfo = getAdditionalUserInfo(result);
-          // Always sync profile data from Google, creating if it's a new user.
-          createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
-          toast({ title: "Account created successfully!" });
-        }
-        setIsProcessingRedirect(false);
-      })
-      .catch((error) => {
-        console.error("Google Sign-Up Redirect Error:", error);
-        const authError = error as AuthError;
+    if (!isUserLoading && user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const result = await signInWithPopup(auth, provider);
+      if (result) {
+        const additionalUserInfo = getAdditionalUserInfo(result);
+        createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
+        toast({ title: "Account created successfully!" });
+        // The useEffect will handle redirection.
+      }
+    } catch (error) {
+      console.error("Google Sign-Up Error:", error);
+      const authError = error as AuthError;
+       if (authError.code !== 'auth/popup-closed-by-user') {
         toast({
           title: "Uh oh! Something went wrong.",
           description: `Could not sign up with Google: ${authError.message}`,
           variant: "destructive",
         });
-        setIsProcessingRedirect(false);
-      });
-  }, [auth, toast, firestore]);
-
-  useEffect(() => {
-    if (!isUserLoading && !isProcessingRedirect && user) {
-      router.push('/');
-    }
-  }, [user, isUserLoading, isProcessingRedirect, router]);
-
-  const handleGoogleSignIn = async () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    try {
-      await signInWithRedirect(auth, provider);
-    } catch (error) {
-      console.error("Google Sign-In Error:", error);
-      const authError = error as AuthError;
-      toast({
-        title: "Uh oh! Something went wrong.",
-        description: `Could not start Google Sign-In: ${authError.message}`,
-        variant: "destructive",
-      });
+       }
+    } finally {
+        setGoogleLoading(false);
     }
   };
 
   const handleEmailSignUp = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setEmailLoading(true);
     const formData = new FormData(event.currentTarget);
     const displayName = formData.get('displayName') as string;
     const email = formData.get('email') as string;
@@ -143,11 +131,13 @@ export default function SignupPage() {
     
     if (!displayName || !email || !password || !confirmPassword) {
         toast({ title: "Please fill all fields.", variant: "destructive" });
+        setEmailLoading(false);
         return;
     }
 
     if (password !== confirmPassword) {
       toast({ title: "Passwords do not match.", variant: "destructive" });
+      setEmailLoading(false);
       return;
     }
 
@@ -155,11 +145,10 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName });
       
-      // Create a user object that includes the displayName for the profile document
       const userWithDisplayName = {
         ...userCredential.user,
         displayName: displayName,
-        photoURL: userCredential.user.photoURL // ensure photoURL is carried over if it exists
+        photoURL: userCredential.user.photoURL 
       };
       
       createOrUpdateUserProfileDocument(firestore, userWithDisplayName as FirebaseUser, true);
@@ -176,10 +165,12 @@ export default function SignupPage() {
               : authError.message,
             variant: "destructive",
         });
+    } finally {
+        setEmailLoading(false);
     }
   };
 
-  if (isUserLoading || isProcessingRedirect) {
+  if (isUserLoading) {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin" />
@@ -242,7 +233,8 @@ export default function SignupPage() {
                       {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
                 </div>
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="w-full" disabled={isEmailLoading || isGoogleLoading}>
+                     {isEmailLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Create Account
                 </Button>
             </div>
@@ -257,8 +249,8 @@ export default function SignupPage() {
                 </span>
             </div>
           </div>
-          <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-            <GoogleIcon className="mr-2 h-4 w-4" />
+          <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isEmailLoading || isGoogleLoading}>
+            {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
             Sign up with Google
           </Button>
           <div className="mt-4 text-center text-sm">
