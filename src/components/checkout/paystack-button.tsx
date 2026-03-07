@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -51,8 +50,6 @@ export function PaystackButton() {
     script.async = true;
     script.onload = () => setScriptLoaded(true);
     script.onerror = () => {
-        // We can't use the toast hook here directly because of dependency rules
-        console.error("Paystack script failed to load.");
         toast({
             title: 'Could not load payment script.',
             description: 'Please check your internet connection and refresh the page.',
@@ -61,13 +58,7 @@ export function PaystackButton() {
     };
     document.body.appendChild(script);
 
-    return () => {
-      const existingScript = document.getElementById(scriptId);
-      if (existingScript && document.body.contains(existingScript)) {
-         document.body.removeChild(existingScript);
-      }
-    };
-  }, [toast]);
+  }, []);
 
 
   const handlePayment = () => {
