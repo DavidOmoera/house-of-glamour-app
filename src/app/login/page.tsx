@@ -10,8 +10,19 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth, useUser } from "@/firebase";
-import { GoogleAuthProvider, signInWithRedirect, signInWithEmailAndPassword, AuthError } from 'firebase/auth';
+import { useAuth, useFirestore, useUser } from "@/firebase";
+import { 
+    GoogleAuthProvider, 
+    signInWithRedirect, 
+    signInWithEmailAndPassword, 
+    AuthError,
+    getRedirectResult,
+    getAdditionalUserInfo,
+    type User as FirebaseUser
+} from 'firebase/auth';
+import { doc, setDoc, serverTimestamp, type Firestore } from "firebase/firestore";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -26,26 +37,80 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
+const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => {
+    const userRef = doc(firestore, 'users', user.uid);
+    const userData = {
+        id: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        profileImageUrl: user.photoURL,
+        role: 'customer' as const,
+        status: 'active' as const,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+
+    setDoc(userRef, userData, { merge: true }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: userRef.path,
+            operation: 'create',
+            requestResourceData: userData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
+};
+
+
 export default function LoginPage() {
   const loginImage = PlaceHolderImages.find((img) => img.id === 'login-hero');
   const auth = useAuth();
+  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
+  const [isProcessingRedirect, setIsProcessingRedirect] = useState(true);
 
   useEffect(() => {
-    // If the user is already logged in, redirect them to the homepage.
-    if (user) {
+    // This effect handles the result of a redirect sign-in attempt.
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result) {
+          // User signed in successfully.
+          toast({ title: "Signed in successfully!" });
+          const additionalUserInfo = getAdditionalUserInfo(result);
+          if (additionalUserInfo?.isNewUser) {
+            // This is a new user, create their profile document
+            createUserProfileDocument(firestore, result.user);
+          }
+          // The onAuthStateChanged listener in useUser will eventually handle redirecting the user.
+        }
+        setIsProcessingRedirect(false);
+      })
+      .catch((error) => {
+        // Handle Errors here.
+        console.error("Google Sign-In Redirect Error:", error);
+        const authError = error as AuthError;
+        toast({
+          title: "Uh oh! Something went wrong.",
+          description: `Could not sign in with Google: ${authError.message}`,
+          variant: "destructive",
+        });
+        setIsProcessingRedirect(false);
+      });
+  }, [auth, toast, firestore]);
+
+  useEffect(() => {
+    // If the user is authenticated, redirect them to the homepage.
+    if (!isUserLoading && user) {
       router.push('/');
     }
-  }, [user, router]);
+  }, [user, isUserLoading, router]);
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
-      // Use signInWithRedirect for better compatibility across environments.
       await signInWithRedirect(auth, provider);
     } catch (error) {
       console.error("Google Sign-In Error:", error);
@@ -72,7 +137,7 @@ export default function LoginPage() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: "Signed in successfully!" });
-      router.push('/');
+      // The useEffect for `user` will handle the redirect.
     } catch (error) {
         console.error(error);
         const authError = error as AuthError;
@@ -84,8 +149,8 @@ export default function LoginPage() {
     }
   };
   
-  // Display a loading spinner while checking auth status, before redirecting.
-  if (isUserLoading || user) {
+  // Display a loading spinner while checking auth status or processing a redirect.
+  if (isUserLoading || isProcessingRedirect || user) {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin" />

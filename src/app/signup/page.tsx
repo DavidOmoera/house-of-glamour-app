@@ -11,7 +11,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, useFirestore, useUser } from "@/firebase";
-import { GoogleAuthProvider, signInWithRedirect, createUserWithEmailAndPassword, AuthError, updateProfile, type User as FirebaseUser } from 'firebase/auth';
+import { 
+    GoogleAuthProvider, 
+    signInWithRedirect, 
+    createUserWithEmailAndPassword, 
+    AuthError, 
+    updateProfile, 
+    type User as FirebaseUser,
+    getRedirectResult,
+    getAdditionalUserInfo
+} from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, type Firestore } from "firebase/firestore";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
@@ -36,8 +45,8 @@ const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => 
         email: user.email,
         displayName: user.displayName,
         profileImageUrl: user.photoURL,
-        role: 'customer',
-        status: 'active',
+        role: 'customer' as const,
+        status: 'active' as const,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };
@@ -63,22 +72,46 @@ export default function SignupPage() {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isProcessingRedirect, setIsProcessingRedirect] = useState(true);
 
   useEffect(() => {
-    // If the user is already logged in, redirect them to the homepage.
-    if (user) {
+    // This effect handles the result of a redirect sign-in attempt.
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result) {
+          toast({ title: "Signed in successfully!" });
+          const additionalUserInfo = getAdditionalUserInfo(result);
+          if (additionalUserInfo?.isNewUser) {
+            createUserProfileDocument(firestore, result.user);
+          }
+          // The onAuthStateChanged listener in useUser will eventually handle redirecting the user.
+        }
+        setIsProcessingRedirect(false);
+      })
+      .catch((error) => {
+        console.error("Google Sign-In Redirect Error:", error);
+        const authError = error as AuthError;
+        toast({
+          title: "Uh oh! Something went wrong.",
+          description: `Could not sign in with Google: ${authError.message}`,
+          variant: "destructive",
+        });
+        setIsProcessingRedirect(false);
+      });
+  }, [auth, toast, firestore]);
+
+  useEffect(() => {
+    // If the user is authenticated, redirect them to the homepage.
+    if (!isUserLoading && user) {
       router.push('/');
     }
-  }, [user, router]);
+  }, [user, isUserLoading, router]);
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
-      // Use signInWithRedirect for better compatibility across environments.
       await signInWithRedirect(auth, provider);
-      // The user profile document is created via a Cloud Function trigger (or on first login),
-      // so no client-side action is needed here after the redirect.
     } catch (error) {
       console.error("Google Sign-In Error:", error);
       const authError = error as AuthError;
@@ -112,14 +145,12 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName });
       
-      // The user profile document will be created by the security rule trigger on user creation.
-      // However, we can optimistically create it here to speed up UI.
       const user = userCredential.user;
       const profileUser = { ...user, displayName };
       createUserProfileDocument(firestore, profileUser as FirebaseUser);
 
       toast({ title: "Account created successfully!" });
-      router.push('/');
+      // The useEffect for `user` will handle the redirect.
     } catch (error) {
         console.error(error);
         const authError = error as AuthError;
@@ -133,8 +164,8 @@ export default function SignupPage() {
     }
   };
 
-  // Display a loading spinner while checking auth status, before redirecting.
-  if (isUserLoading || user) {
+  // Display a loading spinner while checking auth status or processing a redirect.
+  if (isUserLoading || isProcessingRedirect || user) {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin" />
