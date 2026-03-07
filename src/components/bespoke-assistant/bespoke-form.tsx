@@ -20,6 +20,7 @@ import { doc, updateDoc, increment } from 'firebase/firestore';
 import { type UserProfile } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { useSubscription } from "@/hooks/use-subscription";
+import { useAdmin } from "@/hooks/use-admin";
 
 const FREE_GENERATION_LIMIT = 10;
 
@@ -45,6 +46,7 @@ function BespokeAssistantFormInner() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { subscription, status: subscriptionStatus, isLoading: isSubscriptionLoading } = useSubscription();
+  const { isAdmin, isLoading: isAdminLoading } = useAdmin();
 
   const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
@@ -66,19 +68,19 @@ function BespokeAssistantFormInner() {
   const hasActiveSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
 
   const isOverLimit = useMemo(() => {
-    if (!user || !userProfile || hasActiveSubscription) return false;
+    if (!user || !userProfile || hasActiveSubscription || isAdmin) return false;
     const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
     return generationsUsed >= FREE_GENERATION_LIMIT;
-  }, [user, userProfile, hasActiveSubscription]);
+  }, [user, userProfile, hasActiveSubscription, isAdmin]);
   
   const generationsLeft = useMemo(() => {
-    if (!user || !userProfile || hasActiveSubscription) return null;
+    if (!user || !userProfile || hasActiveSubscription || isAdmin) return null;
     const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
     return Math.max(0, FREE_GENERATION_LIMIT - generationsUsed);
-  }, [user, userProfile, hasActiveSubscription]);
+  }, [user, userProfile, hasActiveSubscription, isAdmin]);
 
   useEffect(() => {
-    if (state.message === "success" && user && !hasActiveSubscription) {
+    if (state.message === "success" && user && !hasActiveSubscription && !isAdmin) {
       const userRef = doc(firestore, 'users', user.uid);
       updateDoc(userRef, {
         aiGenerationsUsed: increment(1)
@@ -92,7 +94,7 @@ function BespokeAssistantFormInner() {
         variant: "destructive",
       });
     }
-  }, [state, toast, user, firestore, hasActiveSubscription]);
+  }, [state, toast, user, firestore, hasActiveSubscription, isAdmin]);
 
   const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -115,7 +117,7 @@ function BespokeAssistantFormInner() {
     }
   };
 
-  const isLoading = isProfileLoading || isSubscriptionLoading;
+  const isLoading = isProfileLoading || isSubscriptionLoading || isAdminLoading;
 
   return (
     <div>
@@ -239,16 +241,13 @@ function BespokeAssistantFormInner() {
             <div className="text-center pt-4 space-y-4">
               <SubmitButton disabled={isOverLimit || isLoading} />
               
-              {user && !hasActiveSubscription && !isOverLimit && (
+              {user && !isAdmin && !hasActiveSubscription && !isOverLimit && (
                  <p className="text-sm text-muted-foreground">
                     You have {generationsLeft} free generation{generationsLeft !== 1 ? 's' : ''} remaining.
-                    <Button asChild variant="link" className="p-1 h-auto text-secondary">
-                        <Link href="/pricing">Upgrade to Pro</Link>
-                    </Button>
                 </p>
               )}
 
-              {isOverLimit && (
+              {isOverLimit && !isAdmin && (
                   <Alert className="text-left border-secondary/50 max-w-lg mx-auto">
                       <Zap className="h-4 w-4" />
                       <AlertTitle>Upgrade to Pro for Unlimited Generations</AlertTitle>
@@ -259,6 +258,14 @@ function BespokeAssistantFormInner() {
                           </Button>
                       </AlertDescription>
                   </Alert>
+              )}
+              
+               {!hasActiveSubscription && !isAdmin && (
+                <div className="text-center pt-2">
+                  <Button asChild variant="link" className="text-secondary">
+                    <Link href="/pricing">Upgrade to Pro</Link>
+                  </Button>
+                </div>
               )}
             </div>
             
