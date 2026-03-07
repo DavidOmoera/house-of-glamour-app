@@ -53,7 +53,7 @@ function BespokeAssistantFormInner() {
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
 
   useEffect(() => {
-    if (state.message && state.message !== "success" && state.message !== "out_of_generations" && !state.issues) {
+    if (state.message && state.message !== "success" && !state.issues) {
       toast({
         title: "Error",
         description: state.message,
@@ -85,18 +85,6 @@ function BespokeAssistantFormInner() {
 
   return (
     <div>
-      {state.message === "out_of_generations" && (
-        <Alert variant="default" className="border-secondary mb-12">
-          <Zap className="h-4 w-4" />
-          <AlertTitle>You've Used All Your Free Generations</AlertTitle>
-          <AlertDescription>
-            Please upgrade to a subscription to continue using our AI-powered design assistants.
-            <Button asChild variant="link" className="p-0 h-auto ml-2 text-secondary">
-              <Link href="/pricing">View Plans</Link>
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
       <Card className="mb-12">
         <CardHeader>
             <CardTitle>Your Vision</CardTitle>
