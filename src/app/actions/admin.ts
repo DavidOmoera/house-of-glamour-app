@@ -68,8 +68,8 @@ export async function upsertProduct(productData: ProductFormData) {
         revalidatePath('/');
         return { success: true, message: `Product ${id ? 'updated' : 'created'} successfully.` };
     } catch (error: any) {
-        console.error('upsertProduct error:', error);
-        return { success: false, message: error.message };
+        console.error('CRITICAL: upsertProduct server action failed. This is likely an issue with the App Hosting environment\'s service account permissions.', error);
+        return { success: false, message: 'A server authentication error occurred. Could not verify admin permissions to write to the database.' };
     }
 }
 
@@ -81,7 +81,8 @@ export async function deleteProduct(productId: string) {
         revalidatePath('/');
         return { success: true, message: 'Product deleted successfully.' };
     } catch (error: any) {
-        return { success: false, message: error.message };
+        console.error('CRITICAL: deleteProduct server action failed. This is likely an issue with the App Hosting environment\'s service account permissions.', error);
+        return { success: false, message: 'A server authentication error occurred. Could not verify admin permissions to write to the database.' };
     }
 }
 
@@ -113,8 +114,8 @@ export async function upsertPlan(planData: PlanFormData) {
         revalidatePath('/pricing');
         return { success: true, message: `Plan ${id ? 'updated' : 'created'} successfully.` };
     } catch (error: any) {
-        console.error('upsertPlan error:', error);
-        return { success: false, message: error.message };
+        console.error('CRITICAL: upsertPlan server action failed. This is likely an issue with the App Hosting environment\'s service account permissions.', error);
+        return { success: false, message: 'A server authentication error occurred. Could not verify admin permissions to write to the database.' };
     }
 }
 
@@ -125,6 +126,7 @@ export async function deletePlan(planId: string) {
         revalidatePath('/pricing');
         return { success: true, message: 'Plan deleted successfully.' };
     } catch (error: any) {
-        return { success: false, message: error.message };
+        console.error('CRITICAL: deletePlan server action failed. This is likely an issue with the App Hosting environment\'s service account permissions.', error);
+        return { success: false, message: 'A server authentication error occurred. Could not verify admin permissions to write to the database.' };
     }
 }
