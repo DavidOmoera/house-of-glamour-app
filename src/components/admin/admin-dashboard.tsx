@@ -325,12 +325,19 @@ function InquiriesView() {
 // Subscriptions Management View
 function SubscriptionsView() {
   const firestore = useFirestore();
-  const subscriptionsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'subscriptions'), orderBy('createdAt', 'desc')), [firestore]);
+  // Remove orderBy from the query to avoid needing a composite index
+  const subscriptionsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'subscriptions')), [firestore]);
   const { data: subscriptions, isLoading } = useCollection<WithId<Subscription>>(subscriptionsQuery);
   
   const usersQuery = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
   const { data: users } = useCollection<UserProfile>(usersQuery);
   const userMap = useMemo(() => new Map(users?.map(u => [u.id, u.email])), [users]);
+
+  // Sort on the client-side
+  const sortedSubscriptions = useMemo(() => {
+    if (!subscriptions) return [];
+    return [...subscriptions].sort((a, b) => b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime());
+  }, [subscriptions]);
   
   const formatDate = (timestamp?: any) => {
     if (!timestamp) return 'N/A';
@@ -351,7 +358,7 @@ function SubscriptionsView() {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {subscriptions?.map(sub => (
+        {sortedSubscriptions.map(sub => (
           <TableRow key={sub.id}>
             <TableCell>{userMap.get(sub.userId) || sub.userId}</TableCell>
             <TableCell><Badge variant="outline" className="capitalize">{sub.tier}</Badge></TableCell>
@@ -444,7 +451,7 @@ function PlansView() {
 export default function AdminDashboard() {
   return (
     <Tabs defaultValue="users">
-      <TabsList className="grid w-full grid-cols-1 md:grid-cols-3 lg:grid-cols-5">
+      <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
         <TabsTrigger value="users"><Users className="mr-2" />Users</TabsTrigger>
         <TabsTrigger value="orders"><ShoppingCart className="mr-2" />Orders</TabsTrigger>
         <TabsTrigger value="products"><Package className="mr-2" />Products</TabsTrigger>
