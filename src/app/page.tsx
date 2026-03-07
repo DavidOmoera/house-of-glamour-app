@@ -46,7 +46,7 @@ export default function Home() {
           <p className="max-w-2xl text-lg md:text-xl mb-8 drop-shadow-md">
             Discover bespoke, ready-to-wear, and wedding guest attire crafted with passion and precision.
           </p>
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-4">
             <Button asChild size="lg" variant="secondary">
               <Link href="/collections/all">
                 Explore Collections <ArrowRight className="ml-2" />

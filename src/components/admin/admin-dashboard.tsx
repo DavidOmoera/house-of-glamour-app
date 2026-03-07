@@ -265,17 +265,22 @@ function InquiriesView() {
     <Accordion type="single" collapsible className="w-full space-y-4">
       {inquiries?.map(inquiry => (
         <AccordionItem value={inquiry.id} key={inquiry.id} className="border rounded-md">
-           <AccordionTrigger className="px-4 hover:no-underline">
-              <div className="flex-1 grid grid-cols-1 md:grid-cols-4 items-center text-left gap-4">
-                  <div className="font-medium truncate">{inquiry.name}</div>
-                  <div className="text-muted-foreground truncate">{inquiry.subject}</div>
-                  <div className="text-muted-foreground text-sm">{inquiry.submittedAt.toDate().toLocaleString()}</div>
-                   <div className="flex justify-end">
+           <AccordionTrigger className="p-4 hover:no-underline text-left">
+              <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <div className="flex-grow basis-60">
+                      <div className="font-medium truncate">{inquiry.name}</div>
+                      <div className="text-sm text-muted-foreground truncate">{inquiry.subject}</div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-4">
+                      <div className="hidden text-xs text-muted-foreground sm:block">
+                          {inquiry.submittedAt.toDate().toLocaleString()}
+                      </div>
                       <Select
                           defaultValue={inquiry.status}
                           onValueChange={(newStatus) => handleStatusChange(inquiry.id, newStatus)}
-                        >
-                          <SelectTrigger className="w-[150px]">
+                          onClick={(e) => e.stopPropagation()}
+                      >
+                          <SelectTrigger className="w-[150px] h-9">
                             <div className="flex items-center gap-2">
                               <span className={`h-2 w-2 rounded-full ${inquiryStatusColors[inquiry.status]}`}></span>
                               <SelectValue />
@@ -292,7 +297,7 @@ function InquiriesView() {
                             ))}
                           </SelectContent>
                         </Select>
-                   </div>
+                  </div>
               </div>
            </AccordionTrigger>
            <AccordionContent className="p-4 border-t">
