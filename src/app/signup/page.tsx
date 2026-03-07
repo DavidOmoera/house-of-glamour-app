@@ -75,7 +75,6 @@ export default function SignupPage() {
   const [isProcessingRedirect, setIsProcessingRedirect] = useState(true);
 
   useEffect(() => {
-    // This effect handles the result of a redirect sign-in attempt.
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
@@ -84,9 +83,7 @@ export default function SignupPage() {
           if (additionalUserInfo?.isNewUser) {
             createUserProfileDocument(firestore, result.user);
           }
-          // The onAuthStateChanged listener in useUser will eventually handle redirecting the user.
         }
-        setIsProcessingRedirect(false);
       })
       .catch((error) => {
         console.error("Google Sign-In Redirect Error:", error);
@@ -96,16 +93,17 @@ export default function SignupPage() {
           description: `Could not sign in with Google: ${authError.message}`,
           variant: "destructive",
         });
-        setIsProcessingRedirect(false);
+      })
+      .finally(() => {
+          setIsProcessingRedirect(false);
       });
   }, [auth, toast, firestore]);
 
   useEffect(() => {
-    // If the user is authenticated, redirect them to the homepage.
-    if (!isUserLoading && user) {
+    if (!isUserLoading && !isProcessingRedirect && user) {
       router.push('/');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, isProcessingRedirect, router]);
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
@@ -164,8 +162,7 @@ export default function SignupPage() {
     }
   };
 
-  // Display a loading spinner while checking auth status or processing a redirect.
-  if (isUserLoading || isProcessingRedirect || user) {
+  if (isUserLoading || isProcessingRedirect) {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin" />

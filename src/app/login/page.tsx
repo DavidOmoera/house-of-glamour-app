@@ -72,23 +72,17 @@ export default function LoginPage() {
   const [isProcessingRedirect, setIsProcessingRedirect] = useState(true);
 
   useEffect(() => {
-    // This effect handles the result of a redirect sign-in attempt.
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
-          // User signed in successfully.
           toast({ title: "Signed in successfully!" });
           const additionalUserInfo = getAdditionalUserInfo(result);
           if (additionalUserInfo?.isNewUser) {
-            // This is a new user, create their profile document
             createUserProfileDocument(firestore, result.user);
           }
-          // The onAuthStateChanged listener in useUser will eventually handle redirecting the user.
         }
-        setIsProcessingRedirect(false);
       })
       .catch((error) => {
-        // Handle Errors here.
         console.error("Google Sign-In Redirect Error:", error);
         const authError = error as AuthError;
         toast({
@@ -96,61 +90,19 @@ export default function LoginPage() {
           description: `Could not sign in with Google: ${authError.message}`,
           variant: "destructive",
         });
+      })
+      .finally(() => {
         setIsProcessingRedirect(false);
       });
   }, [auth, toast, firestore]);
 
   useEffect(() => {
-    // If the user is authenticated, redirect them to the homepage.
-    if (!isUserLoading && user) {
+    if (!isUserLoading && !isProcessingRedirect && user) {
       router.push('/');
     }
-  }, [user, isUserLoading, router]);
-
-  const handleGoogleSignIn = async () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    try {
-      await signInWithRedirect(auth, provider);
-    } catch (error) {
-      console.error("Google Sign-In Error:", error);
-      const authError = error as AuthError;
-      toast({
-        title: "Uh oh! Something went wrong.",
-        description: `Could not start Google Sign-In: ${authError.message}`,
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleEmailSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
-    
-    if (!email || !password) {
-        toast({ title: "Please enter email and password.", variant: "destructive" });
-        return;
-    }
-
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-      toast({ title: "Signed in successfully!" });
-      // The useEffect for `user` will handle the redirect.
-    } catch (error) {
-        console.error(error);
-        const authError = error as AuthError;
-        toast({
-            title: "Uh oh! Something went wrong.",
-            description: authError.message,
-            variant: "destructive",
-        });
-    }
-  };
+  }, [user, isUserLoading, isProcessingRedirect, router]);
   
-  // Display a loading spinner while checking auth status or processing a redirect.
-  if (isUserLoading || isProcessingRedirect || user) {
+  if (isUserLoading || isProcessingRedirect) {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin" />
