@@ -38,24 +38,37 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => {
+const createOrUpdateUserProfileDocument = (firestore: Firestore, user: FirebaseUser, isNewUser: boolean) => {
     const userRef = doc(firestore, 'users', user.uid);
-    const userData = {
-        id: user.uid,
-        email: user.email,
+
+    const providerData = {
         displayName: user.displayName,
         profileImageUrl: user.photoURL,
-        role: 'customer' as const,
-        status: 'active' as const,
-        aiGenerationsUsed: 0,
-        createdAt: serverTimestamp(),
+        email: user.email,
         updatedAt: serverTimestamp(),
     };
 
-    setDoc(userRef, userData, { merge: true }).catch(async (serverError) => {
+    let userData;
+    let options = {};
+
+    if (isNewUser) {
+        userData = {
+            ...providerData,
+            id: user.uid,
+            role: 'customer' as const,
+            status: 'active' as const,
+            aiGenerationsUsed: 0,
+            createdAt: serverTimestamp(),
+        };
+    } else {
+        userData = providerData;
+        options = { merge: true };
+    }
+
+    setDoc(userRef, userData, options).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: userRef.path,
-            operation: 'create',
+            operation: isNewUser ? 'create' : 'update',
             requestResourceData: userData,
         });
         errorEmitter.emit('permission-error', permissionError);
@@ -78,15 +91,10 @@ export default function LoginPage() {
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
-          // If we have a result, it means the user has just signed in via redirect.
           const additionalUserInfo = getAdditionalUserInfo(result);
-          if (additionalUserInfo?.isNewUser) {
-            createUserProfileDocument(firestore, result.user);
-            toast({ title: "Account created successfully!" });
-          } else {
-            toast({ title: "Signed in successfully!" });
-          }
-          // The sign-in was successful, so we can now redirect to the home page.
+          // Always sync profile data from Google, but only set creation-time fields for new users.
+          createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
+          toast({ title: "Signed in successfully!" });
           router.push('/');
         } else {
           // If there's no result, it means the user is just visiting the login page,

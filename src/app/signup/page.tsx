@@ -39,25 +39,37 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
     );
 }
 
-const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => {
+const createOrUpdateUserProfileDocument = (firestore: Firestore, user: FirebaseUser, isNewUser: boolean) => {
     const userRef = doc(firestore, 'users', user.uid);
-    const userData = {
-        id: user.uid,
-        email: user.email,
+
+    const providerData = {
         displayName: user.displayName,
         profileImageUrl: user.photoURL,
-        role: 'customer' as const,
-        status: 'active' as const,
-        aiGenerationsUsed: 0,
-        createdAt: serverTimestamp(),
+        email: user.email,
         updatedAt: serverTimestamp(),
     };
 
-    // Use non-blocking write with proper error handling
-    setDoc(userRef, userData, { merge: true }).catch(async (serverError) => {
+    let userData;
+    let options = {};
+
+    if (isNewUser) {
+        userData = {
+            ...providerData,
+            id: user.uid,
+            role: 'customer' as const,
+            status: 'active' as const,
+            aiGenerationsUsed: 0,
+            createdAt: serverTimestamp(),
+        };
+    } else {
+        userData = providerData;
+        options = { merge: true };
+    }
+
+    setDoc(userRef, userData, options).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: userRef.path,
-            operation: 'create',
+            operation: isNewUser ? 'create' : 'update',
             requestResourceData: userData,
         });
         errorEmitter.emit('permission-error', permissionError);
@@ -81,9 +93,8 @@ export default function SignupPage() {
       .then((result) => {
         if (result) {
           const additionalUserInfo = getAdditionalUserInfo(result);
-          if (additionalUserInfo?.isNewUser) {
-            createUserProfileDocument(firestore, result.user);
-          }
+          // Always sync profile data from Google, creating if it's a new user.
+          createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
           toast({ title: "Account created successfully!" });
           router.push('/');
         } else {
@@ -153,7 +164,7 @@ export default function SignupPage() {
         photoURL: userCredential.user.photoURL // ensure photoURL is carried over if it exists
       };
       
-      createUserProfileDocument(firestore, userWithDisplayName as FirebaseUser);
+      createOrUpdateUserProfileDocument(firestore, userWithDisplayName as FirebaseUser, true);
 
       toast({ title: "Account created successfully!" });
       // The useEffect for `user` will handle the redirect.
