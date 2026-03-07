@@ -29,6 +29,20 @@ const categoryDetails: Record<Category, { title: string; description: string }> 
   },
 };
 
+// MOCK PRODUCT FOR TESTING
+const mockProductForTesting: WithId<Product> = {
+  id: 'mock-product-test-001',
+  name: 'Test Product - Silk Scarf',
+  category: 'ready-to-wear',
+  price: 5000, // Price in Naira
+  description: 'A beautiful silk scarf for testing payment functionality. This is not a real product and will not be shipped.',
+  details: ['100% Mock Silk', 'For testing purposes only'],
+  images: ['rtw-1'], // Using an existing placeholder image
+  availableSizes: ['One Size'],
+  featured: false,
+};
+
+
 export default function CollectionPage({ params }: { params: { category: Category } }) {
   const { category } = params;
   const firestore = useFirestore();
@@ -41,7 +55,20 @@ export default function CollectionPage({ params }: { params: { category: Categor
     return query(productsCollection, where('category', '==', category));
   }, [firestore, category]);
 
-  const { data: products, isLoading } = useCollection<WithId<Product>>(productsQuery);
+  const { data: productsFromDb, isLoading } = useCollection<WithId<Product>>(productsQuery);
+
+  const products = useMemo(() => {
+    const allProducts = [...(productsFromDb || [])];
+    
+    // Add mock product for testing if it's not already in the list from the DB
+    if (!allProducts.find(p => p.id === mockProductForTesting.id)) {
+        if (category === 'all' || category === mockProductForTesting.category) {
+            allProducts.unshift(mockProductForTesting); // Add to the beginning for visibility
+        }
+    }
+    
+    return allProducts;
+  }, [productsFromDb, category]);
 
   if (!categoryDetails[category]) {
     notFound();
@@ -57,7 +84,7 @@ export default function CollectionPage({ params }: { params: { category: Categor
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-        {isLoading ? (
+        {isLoading && !products.length ? (
           Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)
         ) : products && products.length > 0 ? (
           products.map((product) => (
