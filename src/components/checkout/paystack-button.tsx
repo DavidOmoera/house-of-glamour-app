@@ -64,11 +64,23 @@ export function PaystackButton() {
       ref: `HOG-${Date.now()}`,
       currency: currency, // Pass the detected currency
       callback: async (response: any) => {
-        // Payment successful
-        toast({ title: 'Payment successful!', description: `Reference: ${response.reference}` });
+        // Payment successful, now attempt to create the order in the database.
+        toast({ title: 'Payment successful! Finalizing your order...' });
+        
         const orderId = await placeOrder(response.reference);
+        
         if (orderId) {
+          // Order created successfully
+          toast({ title: 'Order placed!', description: 'Redirecting you to your order confirmation.' });
           router.push(`/orders/${orderId}`);
+        } else {
+          // Order creation failed after payment
+          toast({
+            variant: 'destructive',
+            title: 'Order Creation Failed',
+            description: `Your payment was successful, but we couldn't create your order. Please contact support with payment reference: ${response.reference}`,
+            duration: 15000 // Keep this toast visible for longer
+          });
         }
         setIsLoading(false);
       },
