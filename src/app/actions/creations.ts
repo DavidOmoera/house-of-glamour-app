@@ -38,6 +38,7 @@ export async function saveCreation(data: CreationData) {
     
     await creationRef.set({
       id: creationRef.id,
+      userId: userId, // Ensure userId is stored in the document
       ...creationData,
       createdAt: new Date(),
     });
