@@ -26,42 +26,11 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
     
-    // --- USER DATA & ADMIN OVERRIDE ---
-    
-    // Rule for the user document itself
-    match /users/{userId} {
+    // --- USER DATA & SUBCOLLECTIONS ---
+    // A user can read/write to their own user document and all documents in subcollections.
+    // Admins have full read/write access to all user data for management purposes.
+    match /users/{userId}/{document=**} {
       allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    // Explicit rules for user subcollections
-    match /users/{userId}/cart/{lineItemId} {
-      allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    match /users/{userId}/savedCreations/{creationId} {
-      allow read, write: if isOwner(userId) || isAdmin();
-    }
-    
-    match /users/{userId}/bespokeInquiries/{inquiryId} {
-        allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    match /users/{userId}/consultationBookings/{bookingId} {
-        allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    match /users/{userId}/enrollments/{enrollmentId} {
-        allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    // Rule for a single order document
-    match /users/{userId}/orders/{orderId} {
-        allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    // Rule for the line items within an order
-    match /users/{userId}/orders/{orderId}/lineItems/{lineItemId} {
-        allow read, write: if isOwner(userId) || isAdmin();
     }
     
     // --- ADMIN ROLE MANAGEMENT ---
