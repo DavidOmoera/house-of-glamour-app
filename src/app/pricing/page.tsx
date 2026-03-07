@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useCurrency } from '@/firebase';
 import { useSubscription } from '@/hooks/use-subscription';
 import { type Plan } from '@/lib/types';
 import { collection } from 'firebase/firestore';
@@ -137,14 +137,14 @@ export default function PricingPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start max-w-5xl mx-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch max-w-5xl mx-auto">
         {isLoading ? (
             <>
               <PlanSkeleton />
               <PlanSkeleton />
               <PlanSkeleton />
             </>
-        ) : (
+        ) : plans && plans.length > 0 ? (
             plans?.sort((a,b) => a.price - b.price).map((plan) => {
                 const isCurrentPlan = plan.price === 0 
                     ? !subscription 
@@ -159,13 +159,13 @@ export default function PricingPage() {
                     />
                 )
             })
+        ) : (
+             <div className="lg:col-span-3 text-center py-16 border-2 border-dashed rounded-lg">
+                <h2 className="text-2xl font-semibold mb-2">Plans Coming Soon</h2>
+                <p className="text-muted-foreground">Subscription plans are being configured by the administrator.</p>
+            </div>
         )}
       </div>
     </div>
   );
 }
-
-// Dummy useCurrency if not available
-const useCurrency = () => ({ formatCurrency: (val: number) => `N${val.toLocaleString()}`})
-
-  

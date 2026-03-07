@@ -128,4 +128,12 @@ export interface Plan {
   isPopular?: boolean;
 }
 
-  
+export type PlanFormData = {
+    id?: string;
+    name: string;
+    description: string;
+    price: number;
+    features: string; // Textarea for newline-separated
+    paystackPlanCode: string;
+    isPopular: boolean;
+};

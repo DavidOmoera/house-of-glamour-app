@@ -6,7 +6,7 @@ import React, { useActionState, useEffect, useState, useMemo } from "react";
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from "next/link";
-import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save, Zap, ShieldAlert } from "lucide-react";
+import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save, Zap } from "lucide-react";
 import { getAIRecommendations, FormState, Recommendation } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -226,16 +226,16 @@ function AssistantFormInner() {
   const hasActiveSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
 
   const isOverLimit = useMemo(() => {
-      if (!userProfile || hasActiveSubscription) return false;
+      if (!user || !userProfile || hasActiveSubscription) return false;
       const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
       return generationsUsed >= FREE_GENERATION_LIMIT;
-  }, [userProfile, hasActiveSubscription]);
+  }, [user, userProfile, hasActiveSubscription]);
 
   const generationsLeft = useMemo(() => {
-    if (!userProfile || hasActiveSubscription) return null;
+    if (!user || !userProfile || hasActiveSubscription) return null;
     const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
     return Math.max(0, FREE_GENERATION_LIMIT - generationsUsed);
-  }, [userProfile, hasActiveSubscription]);
+  }, [user, userProfile, hasActiveSubscription]);
 
   const initialState: FormState = { 
     message: "",
@@ -297,21 +297,29 @@ function AssistantFormInner() {
                   />
                 </div>
               </div>
-              <div className="text-center space-y-4">
+              <div className="text-center pt-4 space-y-4">
                 <SubmitButton disabled={isOverLimit || isLoading} />
-                 {isOverLimit && (
-                    <Alert variant="destructive">
-                        <ShieldAlert className="h-4 w-4" />
-                        <AlertTitle>Free Generation Limit Reached</AlertTitle>
+                
+                {user && !hasActiveSubscription && !isOverLimit && (
+                   <p className="text-sm text-muted-foreground">
+                      You have {generationsLeft} free generation{generationsLeft !== 1 ? 's' : ''} remaining.
+                      <Button asChild variant="link" className="p-1 h-auto text-secondary">
+                          <Link href="/pricing">Upgrade to Pro</Link>
+                      </Button>
+                  </p>
+                )}
+
+                {isOverLimit && (
+                    <Alert className="text-left border-secondary/50 max-w-lg mx-auto">
+                        <Zap className="h-4 w-4" />
+                        <AlertTitle>Upgrade to Pro for Unlimited Generations</AlertTitle>
                         <AlertDescription>
-                            You have used all your free AI generations. Please <Link href="/pricing" className="font-bold underline">upgrade to a Pro plan</Link> for unlimited access.
+                            You've used all your free credits. Unlock unlimited creativity by upgrading your plan.
+                             <Button asChild variant="secondary" className="mt-2 w-full sm:w-auto">
+                                <Link href="/pricing">View Plans</Link>
+                            </Button>
                         </AlertDescription>
                     </Alert>
-                )}
-                {userProfile && userProfile.role !== 'admin' && generationsLeft !== null && !isOverLimit && (
-                    <p className="text-sm text-muted-foreground">
-                        You have {generationsLeft} free generation{generationsLeft !== 1 ? 's' : ''} remaining.
-                    </p>
                 )}
               </div>
             </div>
@@ -324,7 +332,6 @@ function AssistantFormInner() {
   );
 }
 
-
 export default function AssistantForm() {
   return (
     <React.Suspense fallback={<div>Loading...</div>}>
@@ -332,5 +339,3 @@ export default function AssistantForm() {
     </React.Suspense>
   )
 }
-
-  

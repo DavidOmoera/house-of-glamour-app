@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 import Image from "next/image";
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Bot, Loader, Sparkles, Wand2, Upload, X, Zap, ShieldAlert } from "lucide-react";
+import { ArrowRight, Bot, Loader, Sparkles, Wand2, Upload, X, Zap } from "lucide-react";
 import { getBespokeSuggestions, BespokeFormState } from "@/app/actions/bespoke";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,6 @@ import { doc, updateDoc, increment } from 'firebase/firestore';
 import { type UserProfile } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { useSubscription } from "@/hooks/use-subscription";
-
 
 const FREE_GENERATION_LIMIT = 10;
 
@@ -47,7 +46,6 @@ function BespokeAssistantFormInner() {
   const firestore = useFirestore();
   const { subscription, status: subscriptionStatus, isLoading: isSubscriptionLoading } = useSubscription();
 
-
   const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
@@ -68,17 +66,16 @@ function BespokeAssistantFormInner() {
   const hasActiveSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
 
   const isOverLimit = useMemo(() => {
-      if (!userProfile || hasActiveSubscription) return false;
-      const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
-      return generationsUsed >= FREE_GENERATION_LIMIT;
-  }, [userProfile, hasActiveSubscription]);
-
+    if (!user || !userProfile || hasActiveSubscription) return false;
+    const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
+    return generationsUsed >= FREE_GENERATION_LIMIT;
+  }, [user, userProfile, hasActiveSubscription]);
+  
   const generationsLeft = useMemo(() => {
-    if (!userProfile || hasActiveSubscription) return null;
+    if (!user || !userProfile || hasActiveSubscription) return null;
     const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
     return Math.max(0, FREE_GENERATION_LIMIT - generationsUsed);
-  }, [userProfile, hasActiveSubscription]);
-
+  }, [user, userProfile, hasActiveSubscription]);
 
   useEffect(() => {
     if (state.message === "success" && user && !hasActiveSubscription) {
@@ -240,21 +237,29 @@ function BespokeAssistantFormInner() {
             </Card>
             
             <div className="text-center pt-4 space-y-4">
-                <SubmitButton disabled={isOverLimit || isLoading} />
-                {isOverLimit && (
-                    <Alert variant="destructive">
-                        <ShieldAlert className="h-4 w-4" />
-                        <AlertTitle>Free Generation Limit Reached</AlertTitle>
-                        <AlertDescription>
-                            You have used all your free AI generations. Please <Link href="/pricing" className="font-bold underline">upgrade to a Pro plan</Link> for unlimited access.
-                        </AlertDescription>
-                    </Alert>
-                )}
-                 {userProfile && userProfile.role !== 'admin' && generationsLeft !== null && !isOverLimit && (
-                    <p className="text-sm text-muted-foreground">
-                        You have {generationsLeft} free generation{generationsLeft !== 1 ? 's' : ''} remaining.
-                    </p>
-                )}
+              <SubmitButton disabled={isOverLimit || isLoading} />
+              
+              {user && !hasActiveSubscription && !isOverLimit && (
+                 <p className="text-sm text-muted-foreground">
+                    You have {generationsLeft} free generation{generationsLeft !== 1 ? 's' : ''} remaining.
+                    <Button asChild variant="link" className="p-1 h-auto text-secondary">
+                        <Link href="/pricing">Upgrade to Pro</Link>
+                    </Button>
+                </p>
+              )}
+
+              {isOverLimit && (
+                  <Alert className="text-left border-secondary/50 max-w-lg mx-auto">
+                      <Zap className="h-4 w-4" />
+                      <AlertTitle>Upgrade to Pro for Unlimited Generations</AlertTitle>
+                      <AlertDescription>
+                          You've used all your free credits. Continue bringing your vision to life by upgrading your plan for unlimited AI suggestions.
+                          <Button asChild variant="secondary" className="mt-2 w-full sm:w-auto">
+                              <Link href="/pricing">View Plans</Link>
+                          </Button>
+                      </AlertDescription>
+                  </Alert>
+              )}
             </div>
             
             {state.issues && state.issues.length > 0 && (
@@ -271,7 +276,6 @@ function BespokeAssistantFormInner() {
                 </Card>
               </div>
             )}
-
           </form>
         </CardContent>
       </Card>
@@ -343,5 +347,3 @@ export default function BespokeAssistantForm() {
     </React.Suspense>
   )
 }
-
-  

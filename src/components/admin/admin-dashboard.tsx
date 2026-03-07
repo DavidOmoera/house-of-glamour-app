@@ -5,9 +5,8 @@ import React, { useState, useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useCurrency, type WithId } from '@/firebase';
 import { collection, collectionGroup, query, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { updateUserStatus, updateOrderStatus, deleteProduct, updateInquiryStatus } from '@/app/actions/admin';
-
-import { UserProfile, Order, Product, ProductFormData, ContactInquiry } from '@/lib/types';
+import { updateUserStatus, updateOrderStatus, deleteProduct, updateInquiryStatus, upsertPlan, deletePlan } from '@/app/actions/admin';
+import { UserProfile, Order, Product, ProductFormData, ContactInquiry, Plan, PlanFormData, Subscription } from '@/lib/types';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -16,8 +15,9 @@ import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { MoreHorizontal, Loader2, Users, ShoppingCart, Package, Trash2, Edit, Mail } from 'lucide-react';
+import { MoreHorizontal, Loader2, Users, ShoppingCart, Package, Trash2, Edit, Mail, Star, CreditCard } from 'lucide-react';
 import { ProductForm } from './product-form';
+import { PlanForm } from './plan-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const statusColors: { [key: string]: string } = {
@@ -38,6 +38,13 @@ const inquiryStatusColors: { [key: string]: string } = {
   new: 'bg-blue-500',
   'in progress': 'bg-yellow-500',
   resolved: 'bg-green-500',
+};
+
+const subscriptionStatusColors: { [key: string]: string } = {
+    trialing: 'bg-blue-500',
+    active: 'bg-green-500',
+    past_due: 'bg-yellow-500',
+    canceled: 'bg-red-500',
 };
 
 
@@ -315,15 +322,135 @@ function InquiriesView() {
   );
 }
 
+// Subscriptions Management View
+function SubscriptionsView() {
+  const firestore = useFirestore();
+  const subscriptionsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'subscriptions'), orderBy('createdAt', 'desc')), [firestore]);
+  const { data: subscriptions, isLoading } = useCollection<WithId<Subscription>>(subscriptionsQuery);
+  
+  const usersQuery = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+  const { data: users } = useCollection<UserProfile>(usersQuery);
+  const userMap = useMemo(() => new Map(users?.map(u => [u.id, u.email])), [users]);
+  
+  const formatDate = (timestamp?: any) => {
+    if (!timestamp) return 'N/A';
+    return timestamp.toDate().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  };
+
+  if (isLoading) return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin" /></div>;
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Customer</TableHead>
+          <TableHead>Plan</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Trial Ends</TableHead>
+          <TableHead>Renews/Ends</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {subscriptions?.map(sub => (
+          <TableRow key={sub.id}>
+            <TableCell>{userMap.get(sub.userId) || sub.userId}</TableCell>
+            <TableCell><Badge variant="outline" className="capitalize">{sub.tier}</Badge></TableCell>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <span className={`h-2 w-2 rounded-full ${subscriptionStatusColors[sub.status]}`}></span>
+                <span className="capitalize">{sub.status}</span>
+              </div>
+            </TableCell>
+            <TableCell>{formatDate(sub.trialEndsAt)}</TableCell>
+            <TableCell>{formatDate(sub.endsAt)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+// Plans Management View
+function PlansView() {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const { formatCurrency } = useCurrency();
+  const plansQuery = useMemoFirebase(() => query(collection(firestore, 'plans'), orderBy('price', 'asc')), [firestore]);
+  const { data: plans, isLoading } = useCollection<WithId<Plan>>(plansQuery);
+  const [isFormOpen, setFormOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<WithId<Plan> | null>(null);
+
+  const handleDelete = async (planId: string) => {
+    if (!confirm('Are you sure you want to delete this plan?')) return;
+    const result = await deletePlan(planId);
+     if (result.success) {
+      toast({ title: 'Success', description: result.message });
+    } else {
+      toast({ title: 'Error', description: result.message, variant: 'destructive' });
+    }
+  }
+
+  if (isLoading) return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin" /></div>;
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4">
+        <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={() => setSelectedPlan(null)}>Create Plan</Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-xl">
+            <DialogHeader>
+              <DialogTitle>{selectedPlan ? 'Edit Plan' : 'Create New Plan'}</DialogTitle>
+            </DialogHeader>
+            <PlanForm plan={selectedPlan as PlanFormData | null} onFinished={() => setFormOpen(false)} />
+          </DialogContent>
+        </Dialog>
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Plan</TableHead>
+            <TableHead>Price</TableHead>
+            <TableHead>Paystack Code</TableHead>
+            <TableHead>Popular</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {plans?.map(plan => (
+            <TableRow key={plan.id}>
+              <TableCell className="font-medium">{plan.name}</TableCell>
+              <TableCell>{formatCurrency(plan.price)}</TableCell>
+              <TableCell className="font-mono text-xs">{plan.paystackPlanCode}</TableCell>
+              <TableCell>{plan.isPopular ? <Star className="h-4 w-4 text-yellow-500" /> : 'No'}</TableCell>
+              <TableCell className="text-right">
+                <Button variant="ghost" size="icon" onClick={() => { setSelectedPlan(plan); setFormOpen(true); }}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(plan.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
 
 export default function AdminDashboard() {
   return (
     <Tabs defaultValue="users">
-      <TabsList className="grid w-full grid-cols-1 sm:grid-cols-4">
+      <TabsList className="grid w-full grid-cols-1 md:grid-cols-3 lg:grid-cols-5">
         <TabsTrigger value="users"><Users className="mr-2" />Users</TabsTrigger>
         <TabsTrigger value="orders"><ShoppingCart className="mr-2" />Orders</TabsTrigger>
         <TabsTrigger value="products"><Package className="mr-2" />Products</TabsTrigger>
         <TabsTrigger value="inquiries"><Mail className="mr-2" />Inquiries</TabsTrigger>
+        <TabsTrigger value="subscriptions"><CreditCard className="mr-2" />Subscriptions</TabsTrigger>
+        <TabsTrigger value="plans"><Star className="mr-2" />Plans</TabsTrigger>
       </TabsList>
       <TabsContent value="users" className="mt-6">
         <UsersView />
@@ -336,6 +463,12 @@ export default function AdminDashboard() {
       </TabsContent>
       <TabsContent value="inquiries" className="mt-6">
         <InquiriesView />
+      </TabsContent>
+      <TabsContent value="subscriptions" className="mt-6">
+        <SubscriptionsView />
+      </TabsContent>
+       <TabsContent value="plans" className="mt-6">
+        <PlansView />
       </TabsContent>
     </Tabs>
   );

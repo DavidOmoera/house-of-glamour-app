@@ -3,7 +3,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { adminDb } from '@/lib/firebase-admin';
-import { ProductFormData } from '@/lib/types';
+import { ProductFormData, PlanFormData } from '@/lib/types';
 
 export async function updateUserStatus(userId: string, status: 'active' | 'blocked') {
   try {
@@ -80,6 +80,50 @@ export async function deleteProduct(productId: string) {
         revalidatePath('/products');
         revalidatePath('/');
         return { success: true, message: 'Product deleted successfully.' };
+    } catch (error: any) {
+        return { success: false, message: error.message };
+    }
+}
+
+export async function upsertPlan(planData: PlanFormData) {
+    try {
+        const { id, features, ...data } = planData;
+        
+        const featureList = features.split('\n').map(s => s.trim()).filter(Boolean);
+
+        const docData = {
+            ...data,
+            features: featureList,
+            currency: 'NGN', // Always store as NGN
+            updatedAt: new Date(),
+        };
+
+        if (id) {
+            const planRef = adminDb.collection('plans').doc(id);
+            await planRef.update(docData);
+        } else {
+            const planRef = adminDb.collection('plans').doc();
+            await planRef.set({
+                ...docData,
+                id: planRef.id,
+                createdAt: new Date(),
+            });
+        }
+        revalidatePath('/admin');
+        revalidatePath('/pricing');
+        return { success: true, message: `Plan ${id ? 'updated' : 'created'} successfully.` };
+    } catch (error: any) {
+        console.error('upsertPlan error:', error);
+        return { success: false, message: error.message };
+    }
+}
+
+export async function deletePlan(planId: string) {
+    try {
+        await adminDb.collection('plans').doc(planId).delete();
+        revalidatePath('/admin');
+        revalidatePath('/pricing');
+        return { success: true, message: 'Plan deleted successfully.' };
     } catch (error: any) {
         return { success: false, message: error.message };
     }
