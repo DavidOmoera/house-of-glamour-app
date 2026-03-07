@@ -99,3 +99,16 @@ export const products: Product[] = [
     images: ['wedding-3'],
   },
 ];
+
+// MOCK PRODUCT FOR TESTING
+export const mockProductForTesting: Product = {
+  id: 'mock-product-test-001',
+  name: 'Test Product - Silk Scarf',
+  category: 'ready-to-wear',
+  price: 5000, // Price in Naira
+  description: 'A beautiful silk scarf for testing payment functionality. This is not a real product and will not be shipped.',
+  details: ['100% Mock Silk', 'For testing purposes only'],
+  images: ['rtw-1'], // Using an existing placeholder image
+  availableSizes: ['One Size'],
+  featured: false,
+};

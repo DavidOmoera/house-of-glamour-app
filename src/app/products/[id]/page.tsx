@@ -3,6 +3,7 @@ import { notFound, useParams } from 'next/navigation';
 import { useDoc, useFirestore, useMemoFirebase, useUser, useCurrency, type WithId } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { type Product } from '@/lib/types';
+import { mockProductForTesting } from '@/lib/data';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import {
@@ -40,8 +41,16 @@ export default function ProductDetailPage() {
   const { formatCurrency } = useCurrency();
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
-  const productRef = useMemoFirebase(() => doc(firestore, 'products', id), [firestore, id]);
-  const { data: product, isLoading } = useDoc<WithId<Product>>(productRef);
+  const isMockProduct = id === mockProductForTesting.id;
+
+  const productRef = useMemoFirebase(() => {
+    if (isMockProduct) return null;
+    return doc(firestore, 'products', id);
+  }, [firestore, id, isMockProduct]);
+  const { data: productFromDb, isLoading: isDbLoading } = useDoc<WithId<Product>>(productRef);
+
+  const product = isMockProduct ? mockProductForTesting : productFromDb;
+  const isLoading = !isMockProduct && isDbLoading;
 
   if (isLoading) {
     return <ProductDetailSkeleton />;
