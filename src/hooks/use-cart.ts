@@ -1,6 +1,5 @@
-
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, createContext, useContext, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, writeBatch, Timestamp } from 'firebase/firestore';
@@ -9,7 +8,24 @@ import { useToast } from './use-toast';
 
 const CART_STORAGE_KEY = 'hog-cart';
 
-export function useCart() {
+// 1. Define the Context Type
+interface CartContextType {
+  items: CartLineItem[];
+  isLoading: boolean;
+  error: Error | null;
+  addItem: (itemData: Omit<CartLineItem, 'id' | 'quantity'> & { quantity: number }) => void;
+  updateItemQuantity: (itemId: string, quantity: number) => void;
+  removeItem: (itemId: string) => void;
+  placeOrder: (paymentRef?: string) => Promise<string | null>;
+  subtotal: number;
+  itemCount: number;
+}
+
+// 2. Create the Context
+const CartContext = createContext<CartContextType | undefined>(undefined);
+
+// 3. Create the Provider Component
+export function CartProvider({ children }: { children: ReactNode }) {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -36,7 +52,6 @@ export function useCart() {
 
   // Persist cart to localStorage whenever it changes
   useEffect(() => {
-    // Only run after initial loading is complete to prevent overwriting
     if (!isLoading) {
       try {
         localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
@@ -62,7 +77,6 @@ export function useCart() {
     );
   }, [removeItem]);
 
-
   const addItem = useCallback((itemData: Omit<CartLineItem, 'id' | 'quantity'> & { quantity: number }) => {
     setItems(currentItems => {
         const existingItemIndex = currentItems.findIndex(
@@ -72,15 +86,12 @@ export function useCart() {
         let newItems = [...currentItems];
 
         if (existingItemIndex > -1) {
-            // Update quantity if item exists
             const existingItem = newItems[existingItemIndex];
             newItems[existingItemIndex] = { ...existingItem, quantity: existingItem.quantity + itemData.quantity };
             toast({ title: `Updated quantity for ${itemData.name}.` });
         } else {
-            // Add new item if it does not exist
             const newItem: CartLineItem = {
                 ...itemData,
-                // Create a unique ID for the local cart item
                 id: `${itemData.productId}-${itemData.size}-${Date.now()}`
             };
             newItems.push(newItem);
@@ -90,7 +101,7 @@ export function useCart() {
     });
   }, [toast]);
 
-  const placeOrder = async (paymentRef?: string): Promise<string | null> => {
+  const placeOrder = useCallback(async (paymentRef?: string): Promise<string | null> => {
     if (!user) {
       toast({ title: 'Please sign in to place an order.', variant: 'destructive' });
       return null;
@@ -99,13 +110,15 @@ export function useCart() {
       toast({ title: 'Your cart is empty.', variant: 'destructive' });
       return null;
     }
+    
+    const currentSubtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
     const newOrderRef = doc(collection(firestore, 'users', user.uid, 'orders'));
     const orderData = {
       id: newOrderRef.id,
       userId: user.uid,
       orderDate: Timestamp.now(),
-      totalAmount: subtotal,
+      totalAmount: currentSubtotal,
       shippingAddress: 'TBD',
       billingAddress: 'TBD',
       paymentStatus: paymentRef ? ('paid' as const) : ('pending' as const),
@@ -141,9 +154,8 @@ export function useCart() {
         description: `Your order #${newOrderRef.id.substring(0, 7)} has been successfully placed.`,
       });
       
-      // Clear the local cart after successful order
       setItems([]);
-      
+      router.push(`/orders/${newOrderRef.id}`);
       return newOrderRef.id;
 
     } catch (e: any) {
@@ -162,14 +174,31 @@ export function useCart() {
       });
       return null;
     }
-  }
+  }, [user, firestore, toast, router, items]);
 
-
-  const subtotal = items.reduce((acc, item) => {
-    return acc + item.price * item.quantity;
-  }, 0);
-
+  const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
 
-  return { items, isLoading, error, addItem, updateItemQuantity, removeItem, placeOrder, subtotal, itemCount };
+  const value = {
+    items,
+    isLoading,
+    error,
+    addItem,
+    updateItemQuantity,
+    removeItem,
+    placeOrder,
+    subtotal,
+    itemCount,
+  };
+
+  return React.createElement(CartContext.Provider, { value }, children);
+}
+
+// 4. Create the custom hook
+export function useCart() {
+  const context = useContext(CartContext);
+  if (context === undefined) {
+    throw new Error('useCart must be used within a CartProvider');
+  }
+  return context;
 }
