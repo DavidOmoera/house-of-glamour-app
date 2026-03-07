@@ -54,8 +54,13 @@ service cloud.firestore {
         allow read, write: if isOwner(userId) || isAdmin();
     }
 
-    // Rule for orders and their line items (recursively)
-    match /users/{userId}/orders/{orderId}/{document=**} {
+    // Rule for a single order document
+    match /users/{userId}/orders/{orderId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    // Rule for the line items within an order
+    match /users/{userId}/orders/{orderId}/lineItems/{lineItemId} {
         allow read, write: if isOwner(userId) || isAdmin();
     }
     
