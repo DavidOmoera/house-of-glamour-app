@@ -19,6 +19,8 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, updateDoc, increment } from 'firebase/firestore';
 import { type UserProfile } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
+import { useSubscription } from "@/hooks/use-subscription";
+
 
 const FREE_GENERATION_LIMIT = 10;
 
@@ -43,6 +45,8 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
 function BespokeAssistantFormInner() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const { subscription, status: subscriptionStatus, isLoading: isSubscriptionLoading } = useSubscription();
+
 
   const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
@@ -61,27 +65,28 @@ function BespokeAssistantFormInner() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
 
+  const hasActiveSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
+
   const isOverLimit = useMemo(() => {
-      if (!userProfile) return false;
-      if (userProfile.role === 'admin') return false;
+      if (!userProfile || hasActiveSubscription) return false;
       const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
       return generationsUsed >= FREE_GENERATION_LIMIT;
-  }, [userProfile]);
+  }, [userProfile, hasActiveSubscription]);
 
   const generationsLeft = useMemo(() => {
-    if (!userProfile || userProfile.role === 'admin') return null;
+    if (!userProfile || hasActiveSubscription) return null;
     const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
     return Math.max(0, FREE_GENERATION_LIMIT - generationsUsed);
-  }, [userProfile]);
+  }, [userProfile, hasActiveSubscription]);
 
 
   useEffect(() => {
-    if (state.message === "success" && user && userProfile?.role !== 'admin') {
+    if (state.message === "success" && user && !hasActiveSubscription) {
       const userRef = doc(firestore, 'users', user.uid);
       updateDoc(userRef, {
         aiGenerationsUsed: increment(1)
       }).catch(err => {
-        console.warn("Client-side increment failed. The server-side increment should still be attempted as a fallback.", err);
+        console.warn("Client-side increment failed.", err);
       });
     } else if (state.message && state.message !== "success" && !state.issues) {
       toast({
@@ -90,7 +95,7 @@ function BespokeAssistantFormInner() {
         variant: "destructive",
       });
     }
-  }, [state, toast, user, firestore, userProfile?.role]);
+  }, [state, toast, user, firestore, hasActiveSubscription]);
 
   const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -112,6 +117,8 @@ function BespokeAssistantFormInner() {
         fileInputRef.current.value = "";
     }
   };
+
+  const isLoading = isProfileLoading || isSubscriptionLoading;
 
   return (
     <div>
@@ -233,7 +240,7 @@ function BespokeAssistantFormInner() {
             </Card>
             
             <div className="text-center pt-4 space-y-4">
-                <SubmitButton disabled={isOverLimit || isProfileLoading} />
+                <SubmitButton disabled={isOverLimit || isLoading} />
                 {isOverLimit && (
                     <Alert variant="destructive">
                         <ShieldAlert className="h-4 w-4" />
@@ -336,3 +343,5 @@ export default function BespokeAssistantForm() {
     </React.Suspense>
   )
 }
+
+  

@@ -1,68 +1,55 @@
 
-import { Check, Sparkles, Star } from 'lucide-react';
+'use client';
+
+import { Check, Sparkles, Star, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useSubscription } from '@/hooks/use-subscription';
+import { type Plan } from '@/lib/types';
+import { collection } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
+import { startTrial } from '@/app/actions/subscribe';
+import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
 
-const plans = [
-  {
-    name: 'Free',
-    price: 'N0',
-    period: '/ month',
-    description: 'Get a taste of our AI-powered fashion tools.',
-    features: [
-      '10 total AI generations',
-      'Save your favorite creations',
-      'Standard support',
-    ],
-    cta: 'You are on this plan',
-    isCurrent: true,
-  },
-  {
-    name: 'Pro',
-    price: 'N10,000',
-    period: '/ month',
-    description: 'Unlock unlimited potential for your creative vision.',
-    features: [
-      'Unlimited AI generations',
-      'Priority access to new AI features',
-      'Enhanced image quality',
-      'Priority support',
-    ],
-    cta: 'Upgrade to Pro',
-    isPopular: true,
-  },
-  {
-    name: 'Enterprise',
-    price: 'Custom',
-    period: '',
-    description: 'Tailored solutions for brands and creative agencies.',
-    features: [
-      'Everything in Pro',
-      'Dedicated account manager',
-      'API access for integrations',
-      'Custom model training',
-      'Team accounts',
-    ],
-    cta: 'Contact Sales',
-  },
-];
+function PlanSkeleton() {
+    return (
+        <Card className="flex flex-col h-full">
+            <CardHeader className="text-center">
+                <Skeleton className="h-7 w-24 mx-auto" />
+                <div className="flex items-baseline justify-center gap-1 mt-2">
+                    <Skeleton className="h-9 w-32 mx-auto" />
+                </div>
+                <Skeleton className="h-4 w-48 mx-auto mt-1" />
+            </CardHeader>
+            <CardContent className="flex-grow space-y-4">
+                <Skeleton className="h-5 w-full" />
+                <Skeleton className="h-5 w-5/6" />
+                <Skeleton className="h-5 w-full" />
+                <Skeleton className="h-5 w-4/6" />
+            </CardContent>
+            <CardFooter>
+                <Skeleton className="h-11 w-full" />
+            </CardFooter>
+        </Card>
+    )
+}
 
-export default function PricingPage() {
-  return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="text-center mb-12">
-        <Sparkles className="mx-auto h-12 w-12 text-secondary mb-4" />
-        <h1 className="text-4xl md:text-5xl font-bold mb-4">Find Your Perfect Plan</h1>
-        <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-          Unlock unlimited creativity with our Pro plan or get tailored solutions with Enterprise. Start with a 2-week free trial on us.
-        </p>
-      </div>
+function PricingCard({ plan, isCurrent, onStartTrial, isProcessing }: { plan: Plan, isCurrent: boolean, onStartTrial: (planId: string) => void, isProcessing: boolean }) {
+    const { formatCurrency } = useCurrency();
+    const { user } = useUser();
+    
+    const isFreePlan = plan.price === 0;
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start max-w-5xl mx-auto">
-        {plans.map((plan) => (
-          <Card key={plan.name} className={cn('flex flex-col h-full', plan.isPopular && 'border-primary shadow-2xl relative')}>
+    let ctaText = 'Get Started';
+    if (isCurrent) ctaText = 'Current Plan';
+    else if (!isFreePlan) ctaText = 'Start 14-Day Free Trial';
+
+    return (
+         <Card key={plan.id} className={cn('flex flex-col h-full', plan.isPopular && 'border-primary shadow-2xl relative')}>
             {plan.isPopular && (
               <div className="absolute -top-4 right-4 bg-primary text-primary-foreground text-xs font-bold py-1 px-3 rounded-full flex items-center gap-1">
                 <Star className="w-3 h-3"/>
@@ -72,8 +59,8 @@ export default function PricingPage() {
             <CardHeader className="text-center">
               <CardTitle className="text-2xl">{plan.name}</CardTitle>
               <div className="flex items-baseline justify-center gap-1">
-                <span className="text-4xl font-bold">{plan.price}</span>
-                {plan.period && <span className="text-muted-foreground">{plan.period}</span>}
+                <span className="text-4xl font-bold">{plan.price > 0 ? formatCurrency(plan.price) : 'Free'}</span>
+                {plan.price > 0 && <span className="text-muted-foreground">/ month</span>}
               </div>
               <CardDescription>{plan.description}</CardDescription>
             </CardHeader>
@@ -88,14 +75,97 @@ export default function PricingPage() {
               </ul>
             </CardContent>
             <CardFooter>
-              <Button asChild className="w-full" size="lg" variant={plan.isPopular ? 'default' : 'secondary'} disabled={plan.isCurrent}>
-                {/* In a real app, this would link to a checkout flow */}
-                <Link href="#">{plan.cta}</Link>
-              </Button>
+                {user ? (
+                     <Button 
+                        onClick={() => !isFreePlan && onStartTrial(plan.id)} 
+                        className="w-full" 
+                        size="lg" 
+                        variant={plan.isPopular ? 'default' : 'secondary'} 
+                        disabled={isCurrent || isFreePlan || isProcessing}
+                    >
+                        {isProcessing && !isCurrent ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        {ctaText}
+                    </Button>
+                ) : (
+                    <Button asChild className="w-full" size="lg" variant={plan.isPopular ? 'default' : 'secondary'} disabled={isFreePlan}>
+                        <Link href="/login">Sign in to subscribe</Link>
+                    </Button>
+                )}
             </CardFooter>
           </Card>
-        ))}
+    );
+}
+
+export default function PricingPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
+
+  const plansQuery = useMemoFirebase(() => collection(firestore, 'plans'), [firestore]);
+  const { data: plans, isLoading: isLoadingPlans } = useCollection<Plan>(plansQuery);
+  const { subscription, isLoading: isLoadingSubscription } = useSubscription();
+
+  const handleStartTrial = async (planId: string) => {
+    if (!user) return;
+    setIsProcessing(planId);
+    const result = await startTrial(planId, user.uid);
+    if (result.success) {
+      toast({
+        title: 'Trial Started!',
+        description: 'You now have full access to Pro features for 14 days.',
+      });
+    } else {
+      toast({
+        title: 'Error',
+        description: result.message,
+        variant: 'destructive',
+      });
+    }
+    setIsProcessing(null);
+  }
+
+  const isLoading = isLoadingPlans || isLoadingSubscription;
+
+  return (
+    <div className="container mx-auto px-4 py-12">
+      <div className="text-center mb-12">
+        <Sparkles className="mx-auto h-12 w-12 text-secondary mb-4" />
+        <h1 className="text-4xl md:text-5xl font-bold mb-4">Find Your Perfect Plan</h1>
+        <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+          Unlock unlimited creativity with our Pro plan. Start with a 2-week free trial on us.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start max-w-5xl mx-auto">
+        {isLoading ? (
+            <>
+              <PlanSkeleton />
+              <PlanSkeleton />
+              <PlanSkeleton />
+            </>
+        ) : (
+            plans?.sort((a,b) => a.price - b.price).map((plan) => {
+                const isCurrentPlan = plan.price === 0 
+                    ? !subscription 
+                    : subscription?.tier === plan.id.toLowerCase();
+                return (
+                     <PricingCard 
+                        key={plan.id}
+                        plan={plan}
+                        isCurrent={isCurrentPlan}
+                        onStartTrial={handleStartTrial}
+                        isProcessing={isProcessing === plan.id}
+                    />
+                )
+            })
+        )}
       </div>
     </div>
   );
 }
+
+// Dummy useCurrency if not available
+const useCurrency = () => ({ formatCurrency: (val: number) => `N${val.toLocaleString()}`})
+
+  

@@ -22,6 +22,7 @@ import { doc, updateDoc, increment } from 'firebase/firestore';
 import { type UserProfile } from '@/lib/types';
 import { saveCreation } from "@/app/actions/creations";
 import { PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
+import { useSubscription } from "@/hooks/use-subscription";
 
 const FREE_GENERATION_LIMIT = 10;
 
@@ -213,6 +214,7 @@ function ResultsDisplay({ state }: { state: FormState }) {
 function AssistantFormInner() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const { subscription, status: subscriptionStatus, isLoading: isSubscriptionLoading } = useSubscription();
 
   const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
@@ -220,21 +222,20 @@ function AssistantFormInner() {
   const searchParams = useSearchParams();
   const occasion = searchParams.get('occasion') || '';
   const stylePreferences = searchParams.get('stylePreferences') || '';
+  
+  const hasActiveSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
 
   const isOverLimit = useMemo(() => {
-      if (!userProfile) return false;
-      // Admins have unlimited generations
-      if (userProfile.role === 'admin') return false;
-      // Check if aiGenerationsUsed exists and is a number
+      if (!userProfile || hasActiveSubscription) return false;
       const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
       return generationsUsed >= FREE_GENERATION_LIMIT;
-  }, [userProfile]);
+  }, [userProfile, hasActiveSubscription]);
 
   const generationsLeft = useMemo(() => {
-    if (!userProfile || userProfile.role === 'admin') return null;
+    if (!userProfile || hasActiveSubscription) return null;
     const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
     return Math.max(0, FREE_GENERATION_LIMIT - generationsUsed);
-  }, [userProfile]);
+  }, [userProfile, hasActiveSubscription]);
 
   const initialState: FormState = { 
     message: "",
@@ -247,12 +248,12 @@ function AssistantFormInner() {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (state.message === "success" && user && userProfile?.role !== 'admin') {
+    if (state.message === "success" && user && !hasActiveSubscription) {
         const userRef = doc(firestore, 'users', user.uid);
         updateDoc(userRef, {
             aiGenerationsUsed: increment(1)
         }).catch(err => {
-            console.warn("Client-side increment failed. The server-side increment should still be attempted as a fallback.", err);
+            console.warn("Client-side increment failed.", err);
         });
     } else if (state.message && state.message !== "success") {
       toast({
@@ -261,7 +262,9 @@ function AssistantFormInner() {
         variant: "destructive",
       });
     }
-  }, [state, user, firestore, toast, userProfile?.role]);
+  }, [state, user, firestore, toast, hasActiveSubscription]);
+
+  const isLoading = isProfileLoading || isSubscriptionLoading;
 
   return (
     <>
@@ -295,7 +298,7 @@ function AssistantFormInner() {
                 </div>
               </div>
               <div className="text-center space-y-4">
-                <SubmitButton disabled={isOverLimit || isProfileLoading} />
+                <SubmitButton disabled={isOverLimit || isLoading} />
                  {isOverLimit && (
                     <Alert variant="destructive">
                         <ShieldAlert className="h-4 w-4" />
@@ -329,3 +332,5 @@ export default function AssistantForm() {
     </React.Suspense>
   )
 }
+
+  

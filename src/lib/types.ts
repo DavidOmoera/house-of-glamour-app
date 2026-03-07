@@ -94,10 +94,21 @@ export interface ContactInquiry {
   status: 'new' | 'in progress' | 'resolved';
 }
 
+export interface Course {
+  id: string;
+  name: string;
+  description: string;
+  duration: string;
+  price: number;
+  startDate: Timestamp;
+  enrollmentStatus: 'open' | 'closed' | 'full';
+  imageId: string;
+}
+
 export interface Subscription {
   id: string;
   userId: string;
-  tier: 'pro' | 'premium';
+  tier: string;
   status: 'trialing' | 'active' | 'canceled' | 'past_due';
   trialEndsAt?: Timestamp;
   endsAt?: Timestamp;
@@ -114,4 +125,7 @@ export interface Plan {
   currency: string;
   features: string[];
   paystackPlanCode: string;
+  isPopular?: boolean;
 }
+
+  

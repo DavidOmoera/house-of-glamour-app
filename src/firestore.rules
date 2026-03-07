@@ -1,3 +1,4 @@
+
 /**
  * This ruleset enforces a hybrid security model for the House Of Glamour application.
  * It combines strict user-ownership for personal data with a role-based access
@@ -90,7 +91,7 @@ service cloud.firestore {
      * Enforces that the 'userId' field on a document cannot be changed during an update.
      */
     function isUserIdImmutable() {
-      return request.resource.data.id == resource.data.id;
+      return request.resource.data.userId == resource.data.userId;
     }
 
     // -------------------------------------------------------------------------
@@ -116,6 +117,9 @@ service cloud.firestore {
       allow get, list: if isAdmin();
     }
     match /{path=**}/enrollments/{enrollmentId} {
+      allow get, list: if isAdmin();
+    }
+     match /{path=**}/subscriptions/{subscriptionId} {
       allow get, list: if isAdmin();
     }
 
@@ -161,10 +165,26 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /savedCreations/{creationId} {
-        allow get, list: if isOwner(userId) || isAdmin();
+        allow get, list: if isOwner(userId);
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
+      }
+
+      /**
+       * @description
+       *   Stores a user's subscription details. A user can manage their own
+       *   subscription. Admins can view/manage any subscription.
+       * @path /users/{userId}/subscriptions/{subscriptionId}
+       * @allow (create) User 'user123' starting a new trial subscription.
+       * @deny (list) User 'user456' trying to list user 'user123's subscriptions.
+       * @principle Enforces document ownership for sensitive billing-related data.
+       */
+      match /subscriptions/{subscriptionId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isCreatingOwnContent(userId);
+        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow delete: if isAdmin() && isExistingDoc();
       }
 
       /**
@@ -278,6 +298,21 @@ service cloud.firestore {
       allow get: if isOwner(adminId);
       allow list, write: if false;
     }
+    
+    /**
+     * @description
+     *   Publicly viewable subscription plans. Readable by anyone.
+     *   Only administrators can manage the plans.
+     * @path /plans/{planId}
+     * @allow (list) Any user, signed in or not, listing all plans.
+     * @deny (create) A regular signed-in user trying to create a new plan.
+     * @principle Provides public read access for catalog data while securing write
+     *   operations for administrators only.
+     */
+    match /plans/{planId} {
+        allow get, list: if true;
+        allow write: if isAdmin();
+    }
 
     /**
      * @description
@@ -360,3 +395,5 @@ service cloud.firestore {
     }
   }
 }
+
+  
