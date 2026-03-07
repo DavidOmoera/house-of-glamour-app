@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from "next/image";
@@ -40,28 +41,31 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
 const createOrUpdateUserProfileDocument = (firestore: Firestore, user: FirebaseUser, isNewUser: boolean) => {
     const userRef = doc(firestore, 'users', user.uid);
 
-    const providerData = {
-        displayName: user.displayName,
-        profileImageUrl: user.photoURL,
-        email: user.email,
-        updatedAt: serverTimestamp(),
-    };
-
     let userData;
-    let options = {};
+    const options: { merge?: boolean } = {};
 
     if (isNewUser) {
+        // Data for a brand new user
         userData = {
-            ...providerData,
             id: user.uid,
+            displayName: user.displayName,
+            email: user.email,
+            profileImageUrl: user.photoURL,
             role: 'customer' as const,
             status: 'active' as const,
-            aiGenerationsUsed: 0,
+            aiGenerationsUsed: 0, // Initialize the counter
             createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
         };
     } else {
-        userData = providerData;
-        options = { merge: true };
+        // Data for an existing user logging in (should be rare in signup flow, but good practice)
+        userData = {
+            displayName: user.displayName,
+            email: user.email,
+            profileImageUrl: user.photoURL,
+            updatedAt: serverTimestamp(),
+        };
+        options.merge = true; // Merge to avoid overwriting existing fields
     }
 
     setDoc(userRef, userData, options).catch(async (serverError) => {

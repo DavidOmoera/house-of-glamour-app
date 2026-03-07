@@ -223,12 +223,17 @@ function AssistantFormInner() {
 
   const isOverLimit = useMemo(() => {
       if (!userProfile) return false;
-      return userProfile.role !== 'admin' && userProfile.aiGenerationsUsed >= FREE_GENERATION_LIMIT;
+      // Admins have unlimited generations
+      if (userProfile.role === 'admin') return false;
+      // Check if aiGenerationsUsed exists and is a number
+      const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
+      return generationsUsed >= FREE_GENERATION_LIMIT;
   }, [userProfile]);
 
   const generationsLeft = useMemo(() => {
     if (!userProfile || userProfile.role === 'admin') return null;
-    return FREE_GENERATION_LIMIT - userProfile.aiGenerationsUsed;
+    const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
+    return FREE_GENERATION_LIMIT - generationsUsed;
   }, [userProfile]);
 
   const initialState: FormState = { 
@@ -295,7 +300,7 @@ function AssistantFormInner() {
                 )}
                 {userProfile && userProfile.role !== 'admin' && generationsLeft !== null && generationsLeft > 0 && !isOverLimit && (
                     <p className="text-sm text-muted-foreground">
-                        You have {generationsLeft} free generation{generationsLeft > 1 ? 's' : ''} remaining.
+                        You have {generationsLeft} free generation{generationsLeft !== 1 ? 's' : ''} remaining.
                     </p>
                 )}
               </div>

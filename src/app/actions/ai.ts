@@ -54,33 +54,39 @@ export async function getAIRecommendations(
   }
 
   try {
+    // This is the primary action. We want this to succeed even if the count update fails.
     const result = await personalizedOutfitRecommendations(validatedFields.data);
-    
-    // Attempt to increment usage count, but don't block on it.
-    // This may still fail silently if the token issue persists, but it won't crash the app.
-    try {
-        const userRef = adminDb.collection('users').doc(userId);
-        const userDoc = await userRef.get();
-        if (userDoc.exists && userDoc.data()?.role !== 'admin') {
-            await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
-        }
-    } catch (err) {
-        console.warn("Could not increment AI generations count due to backend auth issue:", err);
-    }
 
+    // After successfully getting a recommendation, try to increment the usage count.
+    // Wrap this in a try/catch so that a failure here does not prevent the user from seeing their result.
+    try {
+      const userRef = adminDb.collection('users').doc(userId);
+      // We don't need to read the doc first if we're just incrementing.
+      // But we should check for admin role if admins have unlimited usage.
+      const userDoc = await userRef.get();
+      if (userDoc.exists && userDoc.data()?.role !== 'admin') {
+        await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
+      }
+    } catch (dbError) {
+      // Log the database error on the server for debugging, but don't surface it to the user.
+      console.warn("Could not increment AI generation count due to a database issue:", dbError);
+    }
+    
     if (!result || !result.recommendations || result.recommendations.length === 0) {
       return { 
         message: "Sorry, we couldn't generate recommendations at this time. Please try again.",
         originalInput: validatedFields.data 
       };
     }
+
     return { 
       message: "success", 
       recommendations: result.recommendations,
       originalInput: validatedFields.data 
     };
-  } catch (error) {
-    console.error("AI Recommendation Flow Error:", error);
+
+  } catch (aiError) {
+    console.error("AI Recommendation Flow Error:", aiError);
     return { 
       message: "An unexpected error occurred while generating recommendations. Please try again later.",
       originalInput: validatedFields.data
