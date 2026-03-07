@@ -7,8 +7,7 @@ export default function Logo({ className }: { className?: string }) {
         <img
           src="https://i.imgur.com/6EgRYll.png"
           alt="House of Glamour Logo"
-          width={120}
-          height={120}
+          style={{ width: '120px', height: '120px' }}
           className="object-contain"
         />
     </Link>
