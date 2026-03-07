@@ -17,6 +17,14 @@ import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
 import { Eye, EyeOff } from "lucide-react";
 
+function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l-2.333 2.333c-.933-.933-2.2-2.333-3.573-2.333-3.867 0-6.933 3.16-6.933 7.027s3.067 7.027 6.933 7.027c4.333 0 6.267-2.933 6.533-4.6h-6.533z"/>
+    </svg>
+  );
+}
+
 const createUserProfileDocument = (firestore: Firestore, user: FirebaseUser) => {
     const userRef = doc(firestore, 'users', user.uid);
     const userData = {
@@ -180,6 +188,7 @@ export default function SignupPage() {
             </div>
           </div>
           <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
+            <GoogleIcon className="mr-2 h-4 w-4" />
             Sign up with Google
           </Button>
           <div className="mt-4 text-center text-sm">
