@@ -3,32 +3,30 @@ import { getApps, initializeApp, getApp, App } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { firebaseConfig } from '@/firebase/config';
 
-// A single, memoized instance of the initialized app.
-let adminApp: App | null = null;
+// A promise-based singleton to ensure initialization only runs once.
+let adminAppPromise: Promise<{ app: App; db: ReturnType<typeof getFirestore> }> | null = null;
 
-export async function initializeAdminApp() {
-    // If an app is already initialized, return its services.
-    if (getApps().length) {
-        if (!adminApp) {
-            adminApp = getApp();
-        }
-        return { app: adminApp, db: getFirestore(adminApp) };
+export function initializeAdminApp() {
+    if (!adminAppPromise) {
+        adminAppPromise = (async () => {
+            try {
+                // Check if the app is already initialized. If not, initialize it.
+                const app = getApps().length
+                  ? getApp()
+                  : initializeApp({ projectId: firebaseConfig.projectId });
+                
+                const db = getFirestore(app);
+                return { app, db };
+            } catch (error: any) {
+                console.error("CRITICAL: Firebase Admin SDK initialization failed.", error);
+                
+                // Reset the promise on failure to allow for subsequent retries.
+                adminAppPromise = null;
+                
+                // Re-throw a more informative error to ensure the server action fails clearly.
+                throw new Error(`Firebase Admin SDK could not be initialized: ${error.message}`);
+            }
+        })();
     }
-
-    // According to Firebase documentation for hosted environments (like this one),
-    // initializeApp() should be called with no arguments. It will automatically
-    // use the project's Application Default Credentials.
-    // However, explicitly providing the projectId can resolve some auth issues.
-    try {
-        adminApp = initializeApp({
-            projectId: firebaseConfig.projectId,
-        });
-        const db = getFirestore(adminApp);
-        return { app: adminApp, db };
-    } catch (error: any) {
-        // This will provide a more detailed error if the initialization itself fails.
-        console.error("CRITICAL: Firebase Admin SDK initialization failed.", error);
-        // Re-throw the error to ensure the server action fails clearly.
-        throw new Error(`Firebase Admin SDK could not be initialized: ${error.message}`);
-    }
+    return adminAppPromise;
 }
