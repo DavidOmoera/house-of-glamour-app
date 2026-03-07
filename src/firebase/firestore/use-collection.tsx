@@ -25,15 +25,18 @@ export interface UseCollectionResult<T> {
   error: FirestoreError | Error | null; // Error object, or null.
 }
 
-/* Internal implementation of Query:
-  https://github.com/firebase/firebase-js-sdk/blob/c5f08a9bc5da0d2b0207802c972d53724ccef055/packages/firestore/src/lite-api/reference.ts#L143
+/*
+  NOTE: This internal query interface is brittle as it relies on private
+  properties of the Firestore SDK. It's used here for more detailed error
+  reporting but could break in future SDK updates.
 */
 export interface InternalQuery extends Query<DocumentData> {
   _query: {
     path: {
       canonicalString(): string;
       toString(): string;
-    }
+    } | null; // Path can be null for collection group queries
+    collectionGroup: string | null;
   }
 }
 
@@ -72,7 +75,6 @@ export function useCollection<T = any>(
     setIsLoading(true);
     setError(null);
 
-    // Directly use memoizedTargetRefOrQuery as it's assumed to be the final query
     const unsubscribe = onSnapshot(
       memoizedTargetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
@@ -85,30 +87,53 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (error: FirestoreError) => {
-        // This logic extracts the path from either a ref or a query
-        const path: string =
-          memoizedTargetRefOrQuery.type === 'collection'
-            ? (memoizedTargetRefOrQuery as CollectionReference).path
-            : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString()
+        // Only wrap permission-denied errors in our custom error type.
+        // Other errors (like 'unavailable') will be passed through directly.
+        if (error.code === 'permission-denied') {
+            let path: string = '[unknown query path]';
+            try {
+              // This block attempts to find the path for better error reporting,
+              // but it's wrapped in a try/catch because it uses internal SDK properties.
+              if (memoizedTargetRefOrQuery.type === 'collection') {
+                path = (memoizedTargetRefOrQuery as CollectionReference).path;
+              } else if (memoizedTargetRefOrQuery.type === 'query') {
+                const internalQuery = memoizedTargetRefOrQuery as unknown as InternalQuery;
+                if (internalQuery._query) {
+                    if (internalQuery._query.collectionGroup) {
+                        path = `CollectionGroup('${internalQuery._query.collectionGroup}')`;
+                    } else if (internalQuery._query.path) {
+                        path = internalQuery._query.path.canonicalString();
+                    }
+                }
+              }
+            } catch (e) {
+                 console.warn("Could not determine path for Firestore error context.", e);
+            }
+            
+            const contextualError = new FirestorePermissionError({
+                operation: 'list',
+                path,
+            });
 
-        const contextualError = new FirestorePermissionError({
-          operation: 'list',
-          path,
-        })
-
-        setError(contextualError)
-        setData(null)
-        setIsLoading(false)
-
-        // trigger global error propagation
-        errorEmitter.emit('permission-error', contextualError);
+            setError(contextualError);
+            errorEmitter.emit('permission-error', contextualError);
+        } else {
+            // For non-permission errors, just set the original error.
+            setError(error);
+            console.error("useCollection onSnapshot error:", error);
+        }
+        
+        setData(null);
+        setIsLoading(false);
       }
     );
 
     return () => unsubscribe();
   }, [memoizedTargetRefOrQuery]); // Re-run if the target query/reference changes.
+  
   if(memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
     throw new Error(memoizedTargetRefOrQuery + ' was not properly memoized using useMemoFirebase');
   }
+
   return { data, isLoading, error };
 }
