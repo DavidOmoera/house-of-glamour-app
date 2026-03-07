@@ -7,6 +7,7 @@ import { useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
+import { Address } from '@/lib/types';
 
 // Add PaystackPop to the window interface for TypeScript
 declare global {
@@ -38,20 +39,15 @@ const loadPaystackScript = () => {
       const existingScript = document.getElementById(scriptId) as HTMLScriptElement | null;
       if (existingScript) {
         // If script tag exists, check if PaystackPop is available
-        if (window.PaystackPop) {
-          return resolve();
-        }
-        // If not, it might still be loading, so we can listen to its load event
-        const handleLoad = () => {
-          existingScript.removeEventListener('load', handleLoad);
-          resolve();
+        const checkPaystack = () => {
+            if (window.PaystackPop) {
+                resolve();
+            } else {
+                // Not available yet, check again shortly.
+                setTimeout(checkPaystack, 100);
+            }
         };
-        const handleError = () => {
-            existingScript.removeEventListener('error', handleError);
-            reject(new Error('Paystack script failed to load.'));
-        };
-        existingScript.addEventListener('load', handleLoad);
-        existingScript.addEventListener('error', handleError);
+        checkPaystack();
         return;
       }
 
@@ -75,15 +71,33 @@ const loadPaystackScript = () => {
 };
 
 
-export function PaystackButton() {
+export function PaystackButton({ shippingDetails, disabled }: { shippingDetails: Address, disabled: boolean }) {
   const { user } = useUser();
   const { subtotal, placeOrder } = useCart();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
 
+  const handlePaymentSuccess = async (response: any) => {
+    console.log('Paystack payment successful:', response);
+    toast({ title: 'Payment successful! Finalizing your order...' });
+    
+    const orderId = await placeOrder(shippingDetails, response.reference);
+    
+    if (orderId) {
+        toast({ title: 'Order placed!', description: 'Redirecting you to your order confirmation.' });
+        // placeOrder handles redirection
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Order Creation Failed',
+            description: `Your payment was successful, but we couldn't create your order. Please contact support with payment reference: ${response.reference}`,
+            duration: 15000
+        });
+    }
+  };
+
   const handlePayment = async () => {
     setIsProcessing(true);
-    console.log('handlePayment called.');
 
     if (!user || !user.email) {
       toast({ title: 'Please sign in to complete your purchase.', variant: 'destructive' });
@@ -103,25 +117,6 @@ export function PaystackButton() {
       return;
     }
     
-    const handlePaymentSuccess = async (response: any) => {
-        console.log('Paystack payment successful:', response);
-        toast({ title: 'Payment successful! Finalizing your order...' });
-        
-        const orderId = await placeOrder(response.reference);
-        
-        if (orderId) {
-            toast({ title: 'Order placed!', description: 'Redirecting you to your order confirmation.' });
-            // placeOrder handles redirection
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'Order Creation Failed',
-                description: `Your payment was successful, but we couldn't create your order. Please contact support with payment reference: ${response.reference}`,
-                duration: 15000
-            });
-        }
-    };
-    
     try {
       await loadPaystackScript();
 
@@ -130,7 +125,6 @@ export function PaystackButton() {
           throw new Error('Could not initiate the payment window. Please refresh and try again.');
       }
         
-      console.log('Calling PaystackPop.setup...');
       const paystack = window.PaystackPop.setup({
           key: paystackKey,
           email: user.email,
@@ -147,7 +141,6 @@ export function PaystackButton() {
           },
       });
 
-      console.log('Calling paystack.openIframe()...');
       paystack.openIframe();
     } catch (e: any) {
         console.error('An error occurred during Paystack setup or openIframe:', e);
@@ -157,7 +150,7 @@ export function PaystackButton() {
   };
 
   return (
-    <Button onClick={handlePayment} disabled={isProcessing} className="w-full" size="lg">
+    <Button onClick={handlePayment} disabled={isProcessing || disabled} className="w-full" size="lg">
       {isProcessing ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -436,12 +436,10 @@
           "description": "The total monetary amount of the order, including taxes and shipping."
         },
         "shippingAddress": {
-          "type": "string",
-          "description": "The shipping address for the order."
+          "$ref": "#/backend/entities/Address"
         },
         "billingAddress": {
-          "type": "string",
-          "description": "The billing address associated with the order's payment."
+          "$ref": "#/backend/entities/Address"
         },
         "paymentStatus": {
           "type": "string",
@@ -472,7 +470,6 @@
         "orderDate",
         "totalAmount",
         "shippingAddress",
-        "billingAddress",
         "paymentStatus",
         "orderStatus",
         "createdAt",
@@ -517,6 +514,47 @@
         "quantity",
         "priceAtPurchase",
         "size"
+      ]
+    },
+    "Address": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Address",
+      "type": "object",
+      "description": "Represents a physical mailing address.",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "description": "Recipient's full name."
+        },
+        "street": {
+          "type": "string",
+          "description": "Street address, including apartment or suite number."
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "description": "State, province, or region."
+        },
+        "postalCode": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number for the address."
+        }
+      },
+      "required": [
+        "fullName",
+        "street",
+        "city",
+        "postalCode",
+        "country",
+        "phone"
       ]
     },
     "CartLineItem": {

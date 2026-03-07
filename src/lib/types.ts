@@ -15,13 +15,23 @@ export interface UserProfile {
   updatedAt: Timestamp;
 }
 
+export interface Address {
+  fullName: string;
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  phone: string;
+}
+
 export interface Order {
     id: string;
     userId: string;
     orderDate: Timestamp;
     totalAmount: number;
-    shippingAddress: string;
-    billingAddress: string;
+    shippingAddress: Address;
+    billingAddress?: Address;
     paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
     orderStatus: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
     trackingNumber?: string;

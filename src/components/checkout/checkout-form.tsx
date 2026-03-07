@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -9,12 +10,14 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { PaystackButton } from './paystack-button';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, User as UserIcon } from 'lucide-react';
 import { Button } from '../ui/button';
-import { useCurrency } from '@/firebase';
-import type { CartLineItem } from '@/lib/types';
-import { useState, useEffect } from 'react';
-
+import { useCurrency, useUser } from '@/firebase';
+import type { Address, CartLineItem } from '@/lib/types';
+import { useState, useEffect, useMemo } from 'react';
+import { Label } from '../ui/label';
+import { Input } from '../ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 function CartSummaryItem({ item }: { item: CartLineItem }) {
   const { formatCurrency } = useCurrency();
@@ -33,16 +36,76 @@ function CartSummaryItem({ item }: { item: CartLineItem }) {
   );
 }
 
+const countries = [
+    { code: 'NG', name: 'Nigeria' },
+    { code: 'GB', name: 'United Kingdom' },
+    { code: 'US', name: 'United States' },
+    { code: 'CA', name: 'Canada' },
+    { code: 'GH', name: 'Ghana' },
+];
 
 export default function CheckoutForm() {
   const { items, subtotal, isLoading: isCartLoading } = useCart();
-  const { formatCurrency } = useCurrency();
+  const { formatCurrency, location } = useCurrency();
+  const { user } = useUser();
   const [isKeyMissing, setIsKeyMissing] = useState(true);
+
+  const [shippingDetails, setShippingDetails] = useState<Address>({
+    fullName: '',
+    phone: '',
+    street: '',
+    city: '',
+    state: '',
+    postalCode: '',
+    country: 'Nigeria',
+  });
+  
+  const [errors, setErrors] = useState<Partial<Record<keyof Address, string>>>({});
 
   useEffect(() => {
     // This check only runs on the client-side
     setIsKeyMissing(!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY);
   }, []);
+
+  useEffect(() => {
+    if (user) {
+        setShippingDetails(prev => ({ ...prev, fullName: user.displayName || '' }));
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (location) {
+        setShippingDetails(prev => ({
+            ...prev,
+            country: countries.some(c => c.name === location.country_name) ? location.country_name : 'Nigeria',
+            city: location.city || '',
+        }));
+    }
+  }, [location]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setShippingDetails(prev => ({ ...prev, [name]: value }));
+    if (errors[name as keyof Address]) {
+        setErrors(prev => ({...prev, [name]: undefined}))
+    }
+  };
+
+  const handleCountryChange = (value: string) => {
+    setShippingDetails(prev => ({ ...prev, country: value }));
+  };
+
+  const isFormValid = useMemo(() => {
+      const newErrors: Partial<Record<keyof Address, string>> = {};
+      if (!shippingDetails.fullName.trim()) newErrors.fullName = "Full name is required";
+      if (!shippingDetails.phone.trim()) newErrors.phone = "Phone number is required";
+      if (!shippingDetails.street.trim()) newErrors.street = "Street address is required";
+      if (!shippingDetails.city.trim()) newErrors.city = "City is required";
+      if (!shippingDetails.state.trim()) newErrors.state = "State/Province is required";
+      if (!shippingDetails.postalCode.trim()) newErrors.postalCode = "Postal code is required";
+      setErrors(newErrors);
+      return Object.keys(newErrors).length === 0;
+  }, [shippingDetails]);
 
   if (isCartLoading) {
     return <Skeleton className="h-96 w-full" />
@@ -59,18 +122,71 @@ export default function CheckoutForm() {
            </Button>
        </div>
     )
- }
+  }
 
   return (
-    <div className="grid md:grid-cols-2 gap-12 items-start">
+    <div className="grid lg:grid-cols-2 gap-12 items-start">
       <div className="space-y-6">
+        <Card>
+            <CardHeader>
+                <CardTitle>Shipping & Contact Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 <div className="space-y-2">
+                    <Label htmlFor="fullName">Full Name</Label>
+                    <Input id="fullName" name="fullName" value={shippingDetails.fullName} onChange={handleInputChange} placeholder="e.g., Jane Doe" />
+                    {errors.fullName && <p className="text-sm text-destructive">{errors.fullName}</p>}
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input id="phone" name="phone" type="tel" value={shippingDetails.phone} onChange={handleInputChange} placeholder="For delivery updates" />
+                    {errors.phone && <p className="text-sm text-destructive">{errors.phone}</p>}
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="street">Street Address</Label>
+                    <Input id="street" name="street" value={shippingDetails.street} onChange={handleInputChange} placeholder="123 Glamour Ave" />
+                    {errors.street && <p className="text-sm text-destructive">{errors.street}</p>}
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="city">City</Label>
+                        <Input id="city" name="city" value={shippingDetails.city} onChange={handleInputChange} />
+                        {errors.city && <p className="text-sm text-destructive">{errors.city}</p>}
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="state">State / Province</Label>
+                        <Input id="state" name="state" value={shippingDetails.state} onChange={handleInputChange} />
+                        {errors.state && <p className="text-sm text-destructive">{errors.state}</p>}
+                    </div>
+                </div>
+                 <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="postalCode">Postal Code</Label>
+                        <Input id="postalCode" name="postalCode" value={shippingDetails.postalCode} onChange={handleInputChange} />
+                        {errors.postalCode && <p className="text-sm text-destructive">{errors.postalCode}</p>}
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="country">Country</Label>
+                        <Select name="country" value={shippingDetails.country} onValueChange={handleCountryChange}>
+                            <SelectTrigger id="country">
+                                <SelectValue placeholder="Select a country" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {countries.map(c => <SelectItem key={c.code} value={c.name}>{c.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+      </div>
+      <div className="space-y-6 lg:sticky top-24">
         <Card>
           <CardHeader>
             <CardTitle>Order Summary</CardTitle>
-            <CardDescription>Review the items in your cart.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
               {items?.map(item => <CartSummaryItem key={item.id} item={item} />)}
             </div>
           </CardContent>
@@ -91,9 +207,7 @@ export default function CheckoutForm() {
             </div>
           </CardFooter>
         </Card>
-      </div>
-      <div className="space-y-6 md:sticky top-24">
-        <Card>
+         <Card>
           <CardHeader>
             <CardTitle>Complete Your Purchase</CardTitle>
             <CardDescription>Click the button below to securely pay with Paystack.</CardDescription>
@@ -109,7 +223,7 @@ export default function CheckoutForm() {
              )}
           </CardContent>
           <CardFooter>
-             <PaystackButton />
+             <PaystackButton shippingDetails={shippingDetails} disabled={!isFormValid} />
           </CardFooter>
         </Card>
       </div>

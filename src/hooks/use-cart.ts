@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, createContext, useContext, Rea
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, writeBatch, Timestamp } from 'firebase/firestore';
-import { type CartLineItem, type OrderLineItem } from '@/lib/types';
+import { type CartLineItem, type OrderLineItem, type Address } from '@/lib/types';
 import { useToast } from './use-toast';
 
 const CART_STORAGE_KEY = 'hog-cart';
@@ -17,7 +17,7 @@ interface CartContextType {
   addItem: (itemData: Omit<CartLineItem, 'id' | 'quantity'> & { quantity: number }) => void;
   updateItemQuantity: (itemId: string, quantity: number) => void;
   removeItem: (itemId: string) => void;
-  placeOrder: (paymentRef?: string) => Promise<string | null>;
+  placeOrder: (shippingDetails: Address, paymentRef?: string) => Promise<string | null>;
   subtotal: number;
   itemCount: number;
 }
@@ -102,7 +102,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items, toast, setItems]);
 
-  const placeOrder = useCallback(async (paymentRef?: string): Promise<string | null> => {
+  const placeOrder = useCallback(async (shippingDetails: Address, paymentRef?: string): Promise<string | null> => {
     if (!user) {
       toast({ title: 'Please sign in to place an order.', variant: 'destructive' });
       return null;
@@ -120,8 +120,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       userId: user.uid,
       orderDate: Timestamp.now(),
       totalAmount: currentSubtotal,
-      shippingAddress: 'TBD',
-      billingAddress: 'TBD',
+      shippingAddress: shippingDetails,
+      billingAddress: shippingDetails,
       paymentStatus: paymentRef ? ('paid' as const) : ('pending' as const),
       orderStatus: 'pending' as const,
       trackingNumber: paymentRef || undefined,
