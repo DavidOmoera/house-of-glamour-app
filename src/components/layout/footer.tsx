@@ -11,11 +11,8 @@ const navLinks = [
   { href: '/contact', label: 'Contact Us' },
 ];
 
-// Mock social links
 const socials = [
   { name: 'Instagram', href: 'https://www.instagram.com/houseofglamourbygbemi/' },
-  { name: 'Facebook', href: '#' },
-  { name: 'Pinterest', href: '#' },
 ];
 
 export default function Footer() {
