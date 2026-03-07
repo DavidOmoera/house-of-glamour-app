@@ -78,32 +78,33 @@ export default function SignupPage() {
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
-          toast({ title: "Signed in successfully!" });
+          toast({ title: "Account created successfully!" });
           const additionalUserInfo = getAdditionalUserInfo(result);
           if (additionalUserInfo?.isNewUser) {
             createUserProfileDocument(firestore, result.user);
           }
+          router.push('/');
+        } else {
+            setIsProcessingRedirect(false);
         }
       })
       .catch((error) => {
-        console.error("Google Sign-In Redirect Error:", error);
+        console.error("Google Sign-Up Redirect Error:", error);
         const authError = error as AuthError;
         toast({
           title: "Uh oh! Something went wrong.",
-          description: `Could not sign in with Google: ${authError.message}`,
+          description: `Could not sign up with Google: ${authError.message}`,
           variant: "destructive",
         });
-      })
-      .finally(() => {
-          setIsProcessingRedirect(false);
+        setIsProcessingRedirect(false);
       });
-  }, [auth, toast, firestore]);
+  }, [auth, toast, firestore, router]);
 
   useEffect(() => {
-    if (!isUserLoading && !isProcessingRedirect && user) {
+    if (!isUserLoading && user) {
       router.push('/');
     }
-  }, [user, isUserLoading, isProcessingRedirect, router]);
+  }, [user, isUserLoading, router]);
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
@@ -168,6 +169,10 @@ export default function SignupPage() {
             <Loader2 className="h-16 w-16 animate-spin" />
         </div>
     );
+  }
+
+  if (user) {
+    return null;
   }
 
   return (

@@ -69,17 +69,25 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
-  const [isProcessingRedirect, setIsProcessingRedirect] = useState(true);
+  const [isProcessingRedirect, setIsProcessingRedirect] = useState(true); // Start as true
 
   useEffect(() => {
+    // This effect runs once on mount to handle the redirect result from Google.
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
+          // If we have a result, it means the user has just signed in via redirect.
           toast({ title: "Signed in successfully!" });
           const additionalUserInfo = getAdditionalUserInfo(result);
           if (additionalUserInfo?.isNewUser) {
             createUserProfileDocument(firestore, result.user);
           }
+          // The sign-in was successful, so we can now redirect to the home page.
+          router.push('/');
+        } else {
+          // If there's no result, it means the user is just visiting the login page,
+          // not returning from a redirect. We can stop the redirect processing spinner.
+          setIsProcessingRedirect(false);
         }
       })
       .catch((error) => {
@@ -90,17 +98,17 @@ export default function LoginPage() {
           description: `Could not sign in with Google: ${authError.message}`,
           variant: "destructive",
         });
-      })
-      .finally(() => {
-        setIsProcessingRedirect(false);
+        setIsProcessingRedirect(false); // Stop processing on error too.
       });
-  }, [auth, toast, firestore]);
+  }, [auth, toast, firestore, router]);
 
   useEffect(() => {
-    if (!isUserLoading && !isProcessingRedirect && user) {
+    // This effect handles the case where a user who is ALREADY logged in
+    // navigates to the login page. We should redirect them to the homepage.
+    if (!isUserLoading && user) {
       router.push('/');
     }
-  }, [user, isUserLoading, isProcessingRedirect, router]);
+  }, [user, isUserLoading, router]);
   
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
@@ -148,12 +156,20 @@ export default function LoginPage() {
     }
   };
 
+  // Show a loading spinner if we are still checking the auth state OR processing a redirect.
+  // This prevents the login form from flashing before we redirect.
   if (isUserLoading || isProcessingRedirect) {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
             <Loader2 className="h-16 w-16 animate-spin" />
         </div>
     );
+  }
+
+  // If we're done loading and there's still a user, they should have been redirected.
+  // But as a fallback, don't render the form if they are logged in.
+  if (user) {
+    return null;
   }
 
   return (
