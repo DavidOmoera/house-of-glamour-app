@@ -28,16 +28,21 @@ service cloud.firestore {
     }
     
     // --- USER DATA & SUBCOLLECTIONS ---
-    // A user can read/write to their own user document and all documents in subcollections.
-    // Admins have full read/write access to all user data for management purposes.
-    match /users/{userId}/{document=**} {
+    match /users/{userId} {
+      // Allow user to read/write their own profile doc
       allow read, write: if isOwner(userId) || isAdmin();
+
+      // Explicitly allow access to all user subcollections for the owner or an admin.
+      match /{subcollection}/{docId=**} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
     }
     
     // --- ADMIN ROLE MANAGEMENT ---
     // In production, you would restrict this to existing admins.
+    // For this app, we'll allow any authenticated user to make themselves an admin for ease of use.
     match /roles_admin/{adminId} {
-      allow read, write: if true;
+      allow read, write: if request.auth != null;
     }
   }
 }
