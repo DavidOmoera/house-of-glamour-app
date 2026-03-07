@@ -3,16 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/logo";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/firebase";
-import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, AuthError } from 'firebase/auth';
-import { Eye, EyeOff } from "lucide-react";
+import { useAuth, useUser } from "@/firebase";
+import { GoogleAuthProvider, signInWithRedirect, signInWithEmailAndPassword, AuthError } from 'firebase/auth';
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -29,24 +29,30 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
 export default function LoginPage() {
   const loginImage = PlaceHolderImages.find((img) => img.id === 'login-hero');
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
 
+  useEffect(() => {
+    // If the user is already logged in, redirect them to the homepage.
+    if (user) {
+      router.push('/');
+    }
+  }, [user, router]);
 
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
-      await signInWithPopup(auth, provider);
-      toast({ title: "Signed in successfully!" });
-      router.push('/');
+      // Use signInWithRedirect for better compatibility across environments.
+      await signInWithRedirect(auth, provider);
     } catch (error) {
-      console.error(error);
+      console.error("Google Sign-In Error:", error);
       const authError = error as AuthError;
       toast({
         title: "Uh oh! Something went wrong.",
-        description: authError.message,
+        description: `Could not start Google Sign-In: ${authError.message}`,
         variant: "destructive",
       });
     }
@@ -77,6 +83,15 @@ export default function LoginPage() {
         });
     }
   };
+  
+  // Display a loading spinner while checking auth status, before redirecting.
+  if (isUserLoading || user) {
+    return (
+        <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
+            <Loader2 className="h-16 w-16 animate-spin" />
+        </div>
+    );
+  }
 
   return (
     <div className="w-full lg:grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-2 xl:min-h-[calc(100vh-4rem)]">
