@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { Phone, Mail } from 'lucide-react';
 import Logo from '../logo';
@@ -60,11 +61,11 @@ export default function Footer() {
             <ul className="mt-4 space-y-2 text-muted-foreground">
               <li className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-secondary" />
-                <span>08034501188</span>
+                <a href="tel:08034501188" className="hover:text-secondary transition-colors">08034501188</a>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-secondary" />
-                <span>08092486173</span>
+                <a href="tel:08092486173" className="hover:text-secondary transition-colors">08092486173</a>
               </li>
                <li className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-secondary" />

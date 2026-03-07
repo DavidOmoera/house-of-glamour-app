@@ -3,11 +3,11 @@
 
 import React, { useState, useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useCurrency, type WithId } from '@/firebase';
-import { collection, collectionGroup, query } from 'firebase/firestore';
+import { collection, collectionGroup, query, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { updateUserStatus, updateOrderStatus, deleteProduct } from '@/app/actions/admin';
+import { updateUserStatus, updateOrderStatus, deleteProduct, updateInquiryStatus } from '@/app/actions/admin';
 
-import { UserProfile, Order, Product, ProductFormData } from '@/lib/types';
+import { UserProfile, Order, Product, ProductFormData, ContactInquiry } from '@/lib/types';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -16,8 +16,9 @@ import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { MoreHorizontal, Loader2, Users, ShoppingCart, Package, Trash2, Edit } from 'lucide-react';
+import { MoreHorizontal, Loader2, Users, ShoppingCart, Package, Trash2, Edit, Mail } from 'lucide-react';
 import { ProductForm } from './product-form';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const statusColors: { [key: string]: string } = {
   active: 'bg-green-500',
@@ -31,6 +32,12 @@ const orderStatusColors: { [key: string]: string } = {
   delivered: 'bg-green-500',
   cancelled: 'bg-red-500',
   returned: 'bg-gray-500',
+};
+
+const inquiryStatusColors: { [key: string]: string } = {
+  new: 'bg-blue-500',
+  'in progress': 'bg-yellow-500',
+  resolved: 'bg-green-500',
 };
 
 
@@ -236,14 +243,82 @@ function ProductsView() {
   );
 }
 
+// Inquiries Management View
+function InquiriesView() {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const inquiriesQuery = useMemoFirebase(() => query(collection(firestore, 'contactInquiries'), orderBy('submittedAt', 'desc')), [firestore]);
+  const { data: inquiries, isLoading } = useCollection<WithId<ContactInquiry>>(inquiriesQuery);
+
+  const handleStatusChange = async (inquiryId: string, newStatus: string) => {
+    const result = await updateInquiryStatus(inquiryId, newStatus);
+    if (result.success) {
+      toast({ title: 'Success', description: result.message });
+    } else {
+      toast({ title: 'Error', description: result.message, variant: 'destructive' });
+    }
+  };
+
+  if (isLoading) return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin" /></div>;
+
+  return (
+    <Accordion type="single" collapsible className="w-full space-y-4">
+      {inquiries?.map(inquiry => (
+        <AccordionItem value={inquiry.id} key={inquiry.id} className="border rounded-md">
+           <AccordionTrigger className="px-4 hover:no-underline">
+              <div className="flex-1 grid grid-cols-1 md:grid-cols-4 items-center text-left gap-4">
+                  <div className="font-medium truncate">{inquiry.name}</div>
+                  <div className="text-muted-foreground truncate">{inquiry.subject}</div>
+                  <div className="text-muted-foreground text-sm">{inquiry.submittedAt.toDate().toLocaleString()}</div>
+                   <div className="flex justify-end">
+                      <Select
+                          defaultValue={inquiry.status}
+                          onValueChange={(newStatus) => handleStatusChange(inquiry.id, newStatus)}
+                        >
+                          <SelectTrigger className="w-[150px]">
+                            <div className="flex items-center gap-2">
+                              <span className={`h-2 w-2 rounded-full ${inquiryStatusColors[inquiry.status]}`}></span>
+                              <SelectValue />
+                            </div>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {['new', 'in progress', 'resolved'].map(status => (
+                              <SelectItem key={status} value={status}>
+                                <div className="flex items-center gap-2">
+                                  <span className={`h-2 w-2 rounded-full ${inquiryStatusColors[status]}`}></span>
+                                  <span className="capitalize">{status}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                   </div>
+              </div>
+           </AccordionTrigger>
+           <AccordionContent className="p-4 border-t">
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap">{inquiry.message}</p>
+              <a href={`mailto:${inquiry.email}`} className="text-sm text-secondary hover:underline mt-4 inline-block">Reply to {inquiry.email}</a>
+           </AccordionContent>
+        </AccordionItem>
+      ))}
+       {inquiries?.length === 0 && (
+          <div className="text-center text-muted-foreground py-16">
+            No inquiries found.
+          </div>
+        )}
+    </Accordion>
+  );
+}
+
 
 export default function AdminDashboard() {
   return (
     <Tabs defaultValue="users">
-      <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3">
+      <TabsList className="grid w-full grid-cols-1 sm:grid-cols-4">
         <TabsTrigger value="users"><Users className="mr-2" />Users</TabsTrigger>
         <TabsTrigger value="orders"><ShoppingCart className="mr-2" />Orders</TabsTrigger>
         <TabsTrigger value="products"><Package className="mr-2" />Products</TabsTrigger>
+        <TabsTrigger value="inquiries"><Mail className="mr-2" />Inquiries</TabsTrigger>
       </TabsList>
       <TabsContent value="users" className="mt-6">
         <UsersView />
@@ -253,6 +328,9 @@ export default function AdminDashboard() {
       </TabsContent>
       <TabsContent value="products" className="mt-6">
         <ProductsView />
+      </TabsContent>
+      <TabsContent value="inquiries" className="mt-6">
+        <InquiriesView />
       </TabsContent>
     </Tabs>
   );

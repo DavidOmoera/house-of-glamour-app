@@ -21,8 +21,8 @@ export default function ContactPage() {
             </div>
             <div>
                 <h3 className="text-xl font-semibold mb-2">Consultations</h3>
-                <p className="text-muted-foreground">08034501188</p>
-                <p className="text-muted-foreground">08092486173</p>
+                <a href="tel:08034501188" className="text-muted-foreground hover:text-secondary">08034501188</a>
+                <a href="tel:08092486173" className="block text-muted-foreground hover:text-secondary">08092486173</a>
             </div>
         </div>
         <ContactForm />

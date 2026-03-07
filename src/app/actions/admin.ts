@@ -30,6 +30,18 @@ export async function updateOrderStatus(userId: string, orderId: string, status:
     }
 }
 
+export async function updateInquiryStatus(inquiryId: string, status: string) {
+    try {
+        const { db } = await initializeAdminApp();
+        const inquiryRef = db.collection('contactInquiries').doc(inquiryId);
+        await inquiryRef.update({ status: status });
+        revalidatePath('/admin');
+        return { success: true, message: `Inquiry status updated to ${status}.` };
+    } catch (error: any) {
+        return { success: false, message: error.message };
+    }
+}
+
 export async function upsertProduct(productData: ProductFormData) {
     try {
         const { db } = await initializeAdminApp();

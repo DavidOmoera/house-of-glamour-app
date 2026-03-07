@@ -71,3 +71,13 @@ export interface SavedCreation {
     recommendation: Recommendation;
     createdAt: Timestamp;
 }
+
+export interface ContactInquiry {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  submittedAt: Timestamp;
+  status: 'new' | 'in progress' | 'resolved';
+}
