@@ -1,23 +1,20 @@
 
-import { initializeApp, getApps, App, applicationDefault } from 'firebase-admin/app';
-import { getFirestore, Firestore } from 'firebase-admin/firestore';
-import { getAuth, Auth } from 'firebase-admin/auth';
+import admin from 'firebase-admin';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 
-let adminApp: App;
-
-if (!getApps().length) {
-  // Explicitly initialize with Application Default Credentials.
-  // This is the most robust method for server environments like Firebase App Hosting.
-  adminApp = initializeApp({
-    credential: applicationDefault(),
+// This pattern prevents re-initialization during hot-reloads in development
+// and ensures a single, stable instance of the Admin SDK.
+if (!admin.apps.length) {
+  // Using applicationDefault() is the standard and most secure way for
+  // server environments like Firebase App Hosting to authenticate.
+  admin.initializeApp({
+    credential: admin.credential.applicationDefault(),
   });
-} else {
-  // If an app is already initialized, get that instance.
-  // This is to prevent re-initialization during hot-reloads in development.
-  adminApp = getApps()[0];
 }
 
-const adminDb: Firestore = getFirestore(adminApp);
-const adminAuth: Auth = getAuth(adminApp);
+// These are now initialized from the single, shared admin app instance.
+const adminDb = getFirestore();
+const adminAuth = getAuth();
 
-export { adminApp, adminDb, adminAuth };
+export { adminDb, adminAuth };
