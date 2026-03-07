@@ -86,18 +86,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (existingItemIndex > -1) {
         const newItems = [...items];
         const existingItem = newItems[existingItemIndex];
-        newItems[existingItemIndex] = { ...existingItem, quantity: existingItem.quantity + itemData.quantity };
+        const updatedItem = { ...existingItem, quantity: existingItem.quantity + itemData.quantity };
+        newItems[existingItemIndex] = updatedItem;
         setItems(newItems);
-        toast({ title: `Updated quantity for ${itemData.name}.` });
+        // Separate toast call to avoid updating during render
+        setTimeout(() => toast({ title: `Updated quantity for ${updatedItem.name}.` }), 0);
     } else {
         const newItem: CartLineItem = {
             ...itemData,
             id: `${itemData.productId}-${itemData.size}-${Date.now()}`
         };
         setItems([...items, newItem]);
-        toast({ title: `${itemData.name} added to cart.` });
+        // Separate toast call to avoid updating during render
+        setTimeout(() => toast({ title: `${newItem.name} added to cart.` }), 0);
     }
-  }, [items, toast]);
+  }, [items, toast, setItems]);
 
   const placeOrder = useCallback(async (paymentRef?: string): Promise<string | null> => {
     if (!user) {
@@ -172,7 +175,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       });
       return null;
     }
-  }, [user, firestore, toast, router, items]);
+  }, [user, firestore, toast, router, items, setItems]);
 
   const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
