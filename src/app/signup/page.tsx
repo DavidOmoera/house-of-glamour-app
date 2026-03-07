@@ -199,15 +199,15 @@ export default function SignupPage() {
             <div className="grid gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="displayName">Display Name</Label>
-                    <Input id="displayName" name="displayName" type="text" placeholder="Jane Doe" required />
+                    <Input id="displayName" name="displayName" type="text" placeholder="Jane Doe" required autoComplete="name" />
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" name="email" type="email" placeholder="m@example.com" required />
+                    <Input id="email" name="email" type="email" placeholder="m@example.com" required autoComplete="email" />
                 </div>
                 <div className="grid gap-2 relative">
                     <Label htmlFor="password">Password</Label>
-                    <Input id="password" name="password" type={showPassword ? "text" : "password"} required />
+                    <Input id="password" name="password" type={showPassword ? "text" : "password"} required autoComplete="new-password" />
                      <Button
                       type="button"
                       variant="ghost"
@@ -221,7 +221,7 @@ export default function SignupPage() {
                 </div>
                 <div className="grid gap-2 relative">
                     <Label htmlFor="confirmPassword">Confirm Password</Label>
-                    <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} required />
+                    <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} required autoComplete="new-password" />
                      <Button
                       type="button"
                       variant="ghost"

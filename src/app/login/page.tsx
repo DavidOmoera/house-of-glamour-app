@@ -184,7 +184,7 @@ export default function LoginPage() {
             <div className="grid gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" name="email" type="email" placeholder="m@example.com" required />
+                    <Input id="email" name="email" type="email" placeholder="m@example.com" required autoComplete="email" />
                 </div>
                 <div className="grid gap-2 relative">
                     <div className="flex items-center">
@@ -193,7 +193,7 @@ export default function LoginPage() {
                         Forgot your password?
                       </Link>
                     </div>
-                    <Input id="password" name="password" type={showPassword ? "text" : "password"} required />
+                    <Input id="password" name="password" type={showPassword ? "text" : "password"} required autoComplete="current-password" />
                     <Button
                       type="button"
                       variant="ghost"
