@@ -1,12 +1,12 @@
 
 "use client";
 
-import React, { useActionState, useEffect, useRef, useState } from "react";
+import React, { useActionState, useEffect, useRef, useState, useMemo } from "react";
 import { useFormStatus } from "react-dom";
 import Image from "next/image";
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Bot, Loader, Sparkles, Wand2, Upload, X, Zap } from "lucide-react";
+import { ArrowRight, Bot, Loader, Sparkles, Wand2, Upload, X, Zap, ShieldAlert } from "lucide-react";
 import { getBespokeSuggestions, BespokeFormState } from "@/app/actions/bespoke";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -15,13 +15,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "../ui/badge";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from 'firebase/firestore';
+import { type UserProfile } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 
-function SubmitButton() {
+const FREE_GENERATION_LIMIT = 10;
+
+function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} size="lg">
+    <Button type="submit" disabled={pending || disabled} size="lg">
       {pending ? (
         <>
           <Loader className="mr-2 h-4 w-4 animate-spin" />
@@ -38,6 +42,11 @@ function SubmitButton() {
 
 function BespokeAssistantFormInner() {
   const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
   const searchParams = useSearchParams();
   const userDescriptionFromUrl = searchParams.get('userDescription') || '';
   const preferredStyleFromUrl = searchParams.get('preferredStyle') || '';
@@ -51,6 +60,17 @@ function BespokeAssistantFormInner() {
 
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
+
+  const isOverLimit = useMemo(() => {
+      if (!userProfile) return false;
+      return userProfile.role !== 'admin' && userProfile.aiGenerationsUsed >= FREE_GENERATION_LIMIT;
+  }, [userProfile]);
+
+  const generationsLeft = useMemo(() => {
+    if (!userProfile || userProfile.role === 'admin') return null;
+    return FREE_GENERATION_LIMIT - userProfile.aiGenerationsUsed;
+  }, [userProfile]);
+
 
   useEffect(() => {
     if (state.message && state.message !== "success" && !state.issues) {
@@ -202,8 +222,22 @@ function BespokeAssistantFormInner() {
                 </CardContent>
             </Card>
             
-            <div className="text-center pt-4">
-              <SubmitButton />
+            <div className="text-center pt-4 space-y-4">
+                <SubmitButton disabled={isOverLimit} />
+                {isOverLimit && (
+                    <Alert variant="destructive">
+                        <ShieldAlert className="h-4 w-4" />
+                        <AlertTitle>Free Generation Limit Reached</AlertTitle>
+                        <AlertDescription>
+                            You have used all your free AI generations. Please <Link href="/pricing" className="font-bold underline">upgrade to a Pro plan</Link> for unlimited access.
+                        </AlertDescription>
+                    </Alert>
+                )}
+                 {userProfile && userProfile.role !== 'admin' && generationsLeft !== null && generationsLeft > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        You have {generationsLeft} free generation{generationsLeft > 1 ? 's' : ''} remaining.
+                    </p>
+                )}
             </div>
             
             {state.issues && state.issues.length > 0 && (

@@ -5,7 +5,6 @@ import { bespokeDesignAssistant, BespokeDesignAssistantInput, BespokeDesignAssis
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
-import type { UserProfile } from "@/lib/types";
 
 const InputSchema = z.object({
   userId: z.string().optional(),
@@ -29,8 +28,6 @@ export type BespokeFormState = {
   fields?: Record<string, string | undefined>;
   issues?: string[];
 };
-
-// const FREE_GENERATION_LIMIT = 10; // Temporarily disabled
 
 export async function getBespokeSuggestions(
   prevState: BespokeFormState,
@@ -82,27 +79,27 @@ export async function getBespokeSuggestions(
     return { message: "Please sign in to use the Bespoke Design Assistant." };
   }
 
-  // NOTE: Bypassing permission and usage checks due to a persistent server authentication issue.
-  // This allows the feature to function while the root cause is investigated.
-
-
   try {
     const result = await bespokeDesignAssistant(validatedFields.data as BespokeDesignAssistantInput);
+
+    // Attempt to increment usage count, but don't block on it.
+    try {
+        const userRef = adminDb.collection('users').doc(userId);
+        const userDoc = await userRef.get();
+        if (userDoc.exists && userDoc.data()?.role !== 'admin') {
+            await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
+        }
+    } catch (err) {
+        console.warn("Could not increment AI generations count due to backend auth issue:", err);
+    }
+
     if (!result) {
       return { message: "Sorry, we couldn't generate suggestions at this time. Please try again." };
     }
     
-    // We are temporarily not incrementing the usage count due to the backend auth issue.
-    // if (!isAdmin) {
-    //   const userRef = adminDb.collection('users').doc(userId);
-    //   userRef.update({ aiGenerationsUsed: FieldValue.increment(1) }).catch(err => {
-    //     console.error("Failed to increment AI generations count:", err);
-    //   });
-    // }
-
     return { message: "success", suggestions: result };
   } catch (error) {
-    console.error(error);
+    console.error("Bespoke Assistant Flow Error:", error);
     return { message: "An unexpected error occurred. Please try again later." };
   }
 }

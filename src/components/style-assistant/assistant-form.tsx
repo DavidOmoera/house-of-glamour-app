@@ -2,11 +2,11 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import React, { useActionState, useEffect, useState } from "react";
+import React, { useActionState, useEffect, useState, useMemo } from "react";
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from "next/link";
-import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save, Zap } from "lucide-react";
+import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save, Zap, ShieldAlert } from "lucide-react";
 import { getAIRecommendations, FormState, Recommendation } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -17,14 +17,18 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Skeleton } from "../ui/skeleton";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from 'firebase/firestore';
+import { type UserProfile } from '@/lib/types';
 import { saveCreation } from "@/app/actions/creations";
 import { PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
 
-function SubmitButton() {
+const FREE_GENERATION_LIMIT = 10;
+
+function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} size="lg">
+    <Button type="submit" disabled={pending || disabled} size="lg">
       {pending ? (
         <>
           <Loader className="mr-2 h-4 w-4 animate-spin" />
@@ -208,9 +212,24 @@ function ResultsDisplay({ state }: { state: FormState }) {
 
 function AssistantFormInner() {
   const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
   const searchParams = useSearchParams();
   const occasion = searchParams.get('occasion') || '';
   const stylePreferences = searchParams.get('stylePreferences') || '';
+
+  const isOverLimit = useMemo(() => {
+      if (!userProfile) return false;
+      return userProfile.role !== 'admin' && userProfile.aiGenerationsUsed >= FREE_GENERATION_LIMIT;
+  }, [userProfile]);
+
+  const generationsLeft = useMemo(() => {
+    if (!userProfile || userProfile.role === 'admin') return null;
+    return FREE_GENERATION_LIMIT - userProfile.aiGenerationsUsed;
+  }, [userProfile]);
 
   const initialState: FormState = { 
     message: "",
@@ -263,8 +282,22 @@ function AssistantFormInner() {
                   />
                 </div>
               </div>
-              <div className="text-center">
-                <SubmitButton />
+              <div className="text-center space-y-4">
+                <SubmitButton disabled={isOverLimit || isProfileLoading} />
+                 {isOverLimit && (
+                    <Alert variant="destructive">
+                        <ShieldAlert className="h-4 w-4" />
+                        <AlertTitle>Free Generation Limit Reached</AlertTitle>
+                        <AlertDescription>
+                            You have used all your free AI generations. Please <Link href="/pricing" className="font-bold underline">upgrade to a Pro plan</Link> for unlimited access.
+                        </AlertDescription>
+                    </Alert>
+                )}
+                {userProfile && userProfile.role !== 'admin' && generationsLeft !== null && generationsLeft > 0 && !isOverLimit && (
+                    <p className="text-sm text-muted-foreground">
+                        You have {generationsLeft} free generation{generationsLeft > 1 ? 's' : ''} remaining.
+                    </p>
+                )}
               </div>
             </div>
           </CardContent>
