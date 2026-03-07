@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useEffect, useCallback, createContext, useContext, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -78,28 +79,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [removeItem]);
 
   const addItem = useCallback((itemData: Omit<CartLineItem, 'id' | 'quantity'> & { quantity: number }) => {
-    setItems(currentItems => {
-        const existingItemIndex = currentItems.findIndex(
-            (item) => item.productId === itemData.productId && item.size === itemData.size
-        );
-        
-        let newItems = [...currentItems];
-
-        if (existingItemIndex > -1) {
-            const existingItem = newItems[existingItemIndex];
-            newItems[existingItemIndex] = { ...existingItem, quantity: existingItem.quantity + itemData.quantity };
-            toast({ title: `Updated quantity for ${itemData.name}.` });
-        } else {
-            const newItem: CartLineItem = {
-                ...itemData,
-                id: `${itemData.productId}-${itemData.size}-${Date.now()}`
-            };
-            newItems.push(newItem);
-            toast({ title: `${itemData.name} added to cart.` });
-        }
-        return newItems;
-    });
-  }, [toast]);
+    const existingItemIndex = items.findIndex(
+        (item) => item.productId === itemData.productId && item.size === itemData.size
+    );
+    
+    if (existingItemIndex > -1) {
+        const newItems = [...items];
+        const existingItem = newItems[existingItemIndex];
+        newItems[existingItemIndex] = { ...existingItem, quantity: existingItem.quantity + itemData.quantity };
+        setItems(newItems);
+        toast({ title: `Updated quantity for ${itemData.name}.` });
+    } else {
+        const newItem: CartLineItem = {
+            ...itemData,
+            id: `${itemData.productId}-${itemData.size}-${Date.now()}`
+        };
+        setItems([...items, newItem]);
+        toast({ title: `${itemData.name} added to cart.` });
+    }
+  }, [items, toast]);
 
   const placeOrder = useCallback(async (paymentRef?: string): Promise<string | null> => {
     if (!user) {
