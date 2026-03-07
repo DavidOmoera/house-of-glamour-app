@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/hooks/use-cart';
-import { useUser, useCurrency } from '@/firebase';
+import { useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
@@ -30,7 +30,6 @@ declare global {
 export function PaystackButton() {
   const { user } = useUser();
   const { subtotal, placeOrder } = useCart();
-  const { currency } = useCurrency();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
   const [isScriptLoaded, setScriptLoaded] = useState(false);
@@ -38,7 +37,6 @@ export function PaystackButton() {
 
   useEffect(() => {
     const scriptId = 'paystack-script';
-    // Prevent adding script if it already exists
     if (document.getElementById(scriptId)) {
         setScriptLoaded(true);
         return;
@@ -48,8 +46,12 @@ export function PaystackButton() {
     script.id = scriptId;
     script.src = 'https://js.paystack.co/v1/inline.js';
     script.async = true;
-    script.onload = () => setScriptLoaded(true);
+    script.onload = () => {
+        console.log('Paystack script loaded.');
+        setScriptLoaded(true);
+    };
     script.onerror = () => {
+        console.error('Paystack script failed to load.');
         toast({
             title: 'Could not load payment script.',
             description: 'Please check your internet connection and refresh the page.',
@@ -58,10 +60,12 @@ export function PaystackButton() {
     };
     document.body.appendChild(script);
 
-  }, []);
+    // No cleanup function to avoid removing the script during navigation
+  }, [toast]);
 
 
   const handlePayment = () => {
+    console.log('handlePayment called.');
     if (!user || !user.email) {
       toast({ title: 'Please sign in to complete your purchase.', variant: 'destructive' });
       return;
@@ -70,53 +74,62 @@ export function PaystackButton() {
       toast({ title: 'Your cart is empty.', variant: 'destructive' });
       return;
     }
-    if (!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY) {
-      console.error('Paystack public key is not set.');
-      toast({ title: 'Payment service is not configured.', description: 'Please provide a Paystack public key.', variant: 'destructive' });
+    const paystackKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
+    if (!paystackKey) {
+      console.error('Paystack public key is not set in environment variables.');
+      toast({ title: 'Payment service is not configured.', description: 'The site administrator needs to provide a Paystack public key.', variant: 'destructive' });
       return;
     }
     if (!isScriptLoaded || typeof window === 'undefined' || !window.PaystackPop) {
+      console.warn('handlePayment called, but Paystack script is not ready.');
       toast({ title: 'Payment service is still loading.', description: 'Please wait a moment and try again.', variant: 'destructive' });
       return;
     }
 
+    console.log('Setting isProcessing to true.');
     setIsProcessing(true);
 
-    const paystack = window.PaystackPop.setup({
-      key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
-      email: user.email,
-      amount: Math.round(subtotal * 100), // Amount in smallest currency unit (kobo/pence/cents)
-      ref: `HOG-${Date.now()}`,
-      currency: currency, // Pass the detected currency
-      callback: async (response: any) => {
-        // Payment successful, now attempt to create the order in the database.
-        toast({ title: 'Payment successful! Finalizing your order...' });
-        
-        const orderId = await placeOrder(response.reference);
-        
-        if (orderId) {
-          // Order created successfully
-          toast({ title: 'Order placed!', description: 'Redirecting you to your order confirmation.' });
-          router.push(`/orders/${orderId}`);
-        } else {
-          // Order creation failed after payment
-          toast({
-            variant: 'destructive',
-            title: 'Order Creation Failed',
-            description: `Your payment was successful, but we couldn't create your order. Please contact support with payment reference: ${response.reference}`,
-            duration: 15000 // Keep this toast visible for longer
-          });
-        }
-        setIsProcessing(false);
-      },
-      onClose: () => {
-        // User closed the popup
-        toast({ title: 'Payment cancelled.' });
-        setIsProcessing(false);
-      },
-    });
+    try {
+        console.log('Calling PaystackPop.setup...');
+        const paystack = window.PaystackPop.setup({
+            key: paystackKey,
+            email: user.email,
+            amount: Math.round(subtotal * 100), // Amount is in kobo
+            ref: `HOG-${Date.now()}`,
+            currency: 'NGN', // --- FIX: Hardcode to NGN ---
+            callback: async (response: any) => {
+                console.log('Paystack payment successful:', response);
+                toast({ title: 'Payment successful! Finalizing your order...' });
+                
+                const orderId = await placeOrder(response.reference);
+                
+                if (orderId) {
+                    toast({ title: 'Order placed!', description: 'Redirecting you to your order confirmation.' });
+                    // No need to push, placeOrder handles redirection
+                } else {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Order Creation Failed',
+                        description: `Your payment was successful, but we couldn't create your order. Please contact support with payment reference: ${response.reference}`,
+                        duration: 15000
+                    });
+                }
+                setIsProcessing(false);
+            },
+            onClose: () => {
+                console.log('Paystack popup closed by user.');
+                toast({ title: 'Payment cancelled.' });
+                setIsProcessing(false);
+            },
+        });
 
-    paystack.openIframe();
+        console.log('Calling paystack.openIframe()...');
+        paystack.openIframe();
+    } catch (e) {
+        console.error('An error occurred during Paystack setup or openIframe:', e);
+        toast({ title: 'Payment Error', description: 'Could not initiate the payment window. Please try again.', variant: 'destructive' });
+        setIsProcessing(false);
+    }
   };
 
   const isDisabled = isProcessing || !isScriptLoaded;
