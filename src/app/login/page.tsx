@@ -102,6 +102,52 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, isProcessingRedirect, router]);
   
+  const handleGoogleSignIn = async () => {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      await signInWithRedirect(auth, provider);
+    } catch (error) {
+      console.error("Google Sign-In Error:", error);
+      const authError = error as AuthError;
+      toast({
+        title: "Uh oh! Something went wrong.",
+        description: `Could not start Google Sign-In: ${authError.message}`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleEmailSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    if (!email || !password) {
+        toast({ title: "Please enter email and password.", variant: "destructive" });
+        return;
+    }
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      // The useEffect for `user` will handle the redirect.
+      toast({ title: "Signed in successfully!" });
+    } catch (error) {
+        console.error(error);
+        const authError = error as AuthError;
+        let description = authError.message;
+        if (authError.code === 'auth/invalid-credential' || authError.code === 'auth/user-not-found' || authError.code === 'auth/wrong-password') {
+            description = 'Invalid email or password. Please try again.';
+        }
+        toast({
+            title: "Sign in failed",
+            description: description,
+            variant: "destructive",
+        });
+    }
+  };
+
   if (isUserLoading || isProcessingRedirect) {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] flex items-center justify-center">
