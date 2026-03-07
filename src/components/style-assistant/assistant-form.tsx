@@ -17,9 +17,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Skeleton } from "../ui/skeleton";
-import { useUser } from "@/firebase";
+import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { saveCreation } from "@/app/actions/creations";
 import { PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
+import { doc } from "firebase/firestore";
+import type { UserProfile } from "@/lib/types";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -206,12 +208,23 @@ function ResultsDisplay({ state }: { state: FormState }) {
   return null;
 }
 
+const FREE_GENERATION_LIMIT = 10;
 
 function AssistantFormInner() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const searchParams = useSearchParams();
   const occasion = searchParams.get('occasion') || '';
   const stylePreferences = searchParams.get('stylePreferences') || '';
+
+  const userProfileRef = useMemoFirebase(
+    () => (user ? doc(firestore, "users", user.uid) : null),
+    [user, firestore]
+  );
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+  
+  const generationsUsed = userProfile?.aiGenerationsUsed ?? 0;
+  const generationsLeft = FREE_GENERATION_LIMIT - generationsUsed;
 
   const initialState: FormState = { 
     message: "",
@@ -267,6 +280,11 @@ function AssistantFormInner() {
               <div className="text-center">
                 <SubmitButton />
               </div>
+              {user && !isUserLoading && !isProfileLoading && userProfile?.role !== 'admin' && (
+                <p className="text-center text-sm text-muted-foreground pt-2">
+                  You have {Math.max(0, generationsLeft)} free generations remaining.
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

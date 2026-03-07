@@ -15,8 +15,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "../ui/badge";
-import { useUser } from "@/firebase";
+import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
+import { doc } from "firebase/firestore";
+import type { UserProfile } from "@/lib/types";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -36,12 +38,24 @@ function SubmitButton() {
   );
 }
 
+const FREE_GENERATION_LIMIT = 10;
+
 function BespokeAssistantFormInner() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const searchParams = useSearchParams();
   const userDescriptionFromUrl = searchParams.get('userDescription') || '';
   const preferredStyleFromUrl = searchParams.get('preferredStyle') || '';
   const occasionFromUrl = searchParams.get('occasion') || '';
+
+  const userProfileRef = useMemoFirebase(
+    () => (user ? doc(firestore, "users", user.uid) : null),
+    [user, firestore]
+  );
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+  const generationsUsed = userProfile?.aiGenerationsUsed ?? 0;
+  const generationsLeft = FREE_GENERATION_LIMIT - generationsUsed;
 
   const initialState: BespokeFormState = { message: "" };
   const [state, formAction] = useActionState(getBespokeSuggestions, initialState);
@@ -217,6 +231,11 @@ function BespokeAssistantFormInner() {
             <div className="text-center pt-4">
               <SubmitButton />
             </div>
+             {user && !isUserLoading && !isProfileLoading && userProfile?.role !== 'admin' && (
+                <p className="text-center text-sm text-muted-foreground pt-2">
+                  You have {Math.max(0, generationsLeft)} free generations remaining.
+                </p>
+              )}
             
             {state.issues && state.issues.length > 0 && (
               <div className="pt-4 text-center">

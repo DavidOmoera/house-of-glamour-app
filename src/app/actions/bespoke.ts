@@ -82,24 +82,19 @@ export async function getBespokeSuggestions(
     return { message: "Please sign in to use the Bespoke Design Assistant." };
   }
 
-  // Temporarily disabling backend permission check due to environment auth issues.
-  // This will allow AI features to work but will not enforce usage limits.
-  /*
   let isAdmin = false;
   try {
-    const adminRef = adminDb.collection('roles_admin').doc(userId);
-    const adminDoc = await adminRef.get();
-    isAdmin = adminDoc.exists;
+    const userRef = adminDb.collection('users').doc(userId);
+    const userDoc = await userRef.get();
+
+    if (!userDoc.exists) {
+        return { message: "User profile not found." };
+    }
+
+    const userData = userDoc.data() as UserProfile;
+    isAdmin = userData.role === 'admin';
 
     if (!isAdmin) {
-      const userRef = adminDb.collection('users').doc(userId);
-      const userDoc = await userRef.get();
-
-      if (!userDoc.exists) {
-        return { message: "User profile not found." };
-      }
-
-      const userData = userDoc.data() as UserProfile;
       const generationsUsed = userData.aiGenerationsUsed || 0;
 
       if (generationsUsed >= FREE_GENERATION_LIMIT) {
@@ -121,7 +116,6 @@ export async function getBespokeSuggestions(
         fields: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? '')])),
     };
   }
-  */
 
 
   try {
@@ -130,9 +124,6 @@ export async function getBespokeSuggestions(
       return { message: "Sorry, we couldn't generate suggestions at this time. Please try again." };
     }
     
-    // Temporarily disabling usage count update.
-    /*
-    const isAdmin = false; // Assume not admin since we are skipping the check.
     if (!isAdmin) {
       const userRef = adminDb.collection('users').doc(userId);
       // Non-blocking update. We don't need to wait for this to succeed to return the result.
@@ -140,7 +131,6 @@ export async function getBespokeSuggestions(
         console.error("Failed to increment AI generations count:", err);
       });
     }
-    */
 
     return { message: "success", suggestions: result };
   } catch (error) {
