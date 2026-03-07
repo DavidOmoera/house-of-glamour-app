@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -14,6 +13,7 @@ import { ShoppingCart } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useCurrency } from '@/firebase';
 import type { CartLineItem } from '@/lib/types';
+import { useState, useEffect } from 'react';
 
 
 function CartSummaryItem({ item }: { item: CartLineItem }) {
@@ -37,6 +37,12 @@ function CartSummaryItem({ item }: { item: CartLineItem }) {
 export default function CheckoutForm() {
   const { items, subtotal, isLoading: isCartLoading } = useCart();
   const { formatCurrency } = useCurrency();
+  const [isKeyMissing, setIsKeyMissing] = useState(true);
+
+  useEffect(() => {
+    // This check only runs on the client-side
+    setIsKeyMissing(!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY);
+  }, []);
 
   if (isCartLoading) {
     return <Skeleton className="h-96 w-full" />
@@ -93,12 +99,14 @@ export default function CheckoutForm() {
             <CardDescription>Click the button below to securely pay with Paystack.</CardDescription>
           </CardHeader>
           <CardContent>
-             <Alert variant="default" className="border-secondary/50">
-                <AlertTitle>Action Required</AlertTitle>
-                <AlertDescription>
-                    To enable payments, you must add your Paystack Public Key to the <code>.env</code> file in your project.
-                </AlertDescription>
-            </Alert>
+             {isKeyMissing && (
+                <Alert variant="default" className="border-secondary/50">
+                    <AlertTitle>Action Required</AlertTitle>
+                    <AlertDescription>
+                        To enable payments, you must add your Paystack Public Key to the <code>.env</code> file in your project.
+                    </AlertDescription>
+                </Alert>
+             )}
           </CardContent>
           <CardFooter>
              <PaystackButton />
