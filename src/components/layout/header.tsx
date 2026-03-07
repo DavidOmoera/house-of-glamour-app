@@ -1,9 +1,8 @@
-
 'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, LogIn } from 'lucide-react';
+import { Menu, LogIn } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -13,6 +12,8 @@ import { cn } from '@/lib/utils';
 import {
   Sheet,
   SheetContent,
+  SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { CartSheet } from '../cart/cart-sheet';
@@ -65,41 +66,38 @@ export default function Header() {
                   <span className="sr-only">Open menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right">
-                <div className="flex flex-col h-full">
-                  <div className="flex justify-between items-center mb-8">
-                     <Logo />
-                     <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}>
-                       <X className="h-6 w-6" />
-                     </Button>
-                  </div>
-                  <nav className="flex flex-col gap-6 text-lg font-medium">
-                    {navLinks.map((link) => (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={cn(
-                          'transition-colors hover:text-secondary',
-                          pathname?.startsWith(link.href) ? 'text-secondary' : 'text-foreground'
-                        )}
-                      >
-                        {link.label}
-                      </Link>
-                    ))}
-                  </nav>
-                  <div className="mt-auto pt-6">
-                    <Separator />
-                    <div className="mt-6">
-                      {!user ? (
-                        <Button asChild className="w-full" size="lg" onClick={() => setIsMobileMenuOpen(false)}>
-                          <Link href="/login">
-                            <LogIn className="mr-2" />
-                            Login / Sign Up
-                          </Link>
-                        </Button>
-                      ) : null}
-                    </div>
+              <SheetContent side="right" className="flex flex-col">
+                <SheetHeader>
+                  <SheetTitle>
+                    <Logo />
+                  </SheetTitle>
+                </SheetHeader>
+                <nav className="mt-8 flex flex-col gap-6 text-lg font-medium">
+                  {navLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        'transition-colors hover:text-secondary',
+                        pathname?.startsWith(link.href) ? 'text-secondary' : 'text-foreground'
+                      )}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </nav>
+                <div className="mt-auto">
+                  <Separator />
+                  <div className="mt-6">
+                    {!user ? (
+                      <Button asChild className="w-full" size="lg" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Link href="/login">
+                          <LogIn className="mr-2" />
+                          Login / Sign Up
+                        </Link>
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               </SheetContent>
