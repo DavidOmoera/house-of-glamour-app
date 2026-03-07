@@ -96,10 +96,8 @@ export default function SignupPage() {
           // Always sync profile data from Google, creating if it's a new user.
           createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
           toast({ title: "Account created successfully!" });
-          router.push('/');
-        } else {
-            setIsProcessingRedirect(false);
         }
+        setIsProcessingRedirect(false);
       })
       .catch((error) => {
         console.error("Google Sign-Up Redirect Error:", error);
@@ -111,7 +109,7 @@ export default function SignupPage() {
         });
         setIsProcessingRedirect(false);
       });
-  }, [auth, toast, firestore, router]);
+  }, [auth, toast, firestore]);
 
   useEffect(() => {
     if (!isUserLoading && !isProcessingRedirect && user) {

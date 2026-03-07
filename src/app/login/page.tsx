@@ -88,6 +88,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     // This effect runs once on mount to handle the redirect result from Google.
+    // It sets isProcessingRedirect to false when done, allowing the other effect to handle navigation.
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
@@ -95,12 +96,9 @@ export default function LoginPage() {
           // Always sync profile data from Google, but only set creation-time fields for new users.
           createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
           toast({ title: "Signed in successfully!" });
-          router.push('/');
-        } else {
-          // If there's no result, it means the user is just visiting the login page,
-          // not returning from a redirect. We can stop the redirect processing spinner.
-          setIsProcessingRedirect(false);
         }
+        // Whether there was a result or not, we are done processing the redirect.
+        setIsProcessingRedirect(false);
       })
       .catch((error) => {
         console.error("Google Sign-In Redirect Error:", error);
@@ -112,11 +110,11 @@ export default function LoginPage() {
         });
         setIsProcessingRedirect(false); // Stop processing on error too.
       });
-  }, [auth, toast, firestore, router]);
+  }, [auth, toast, firestore]);
 
   useEffect(() => {
     // This effect handles the case where a user who is ALREADY logged in
-    // navigates to the login page. We should redirect them to the homepage.
+    // navigates to the login page. It only runs after the redirect has been processed.
     if (!isUserLoading && !isProcessingRedirect && user) {
       router.push('/');
     }

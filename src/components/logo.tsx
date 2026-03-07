@@ -6,9 +6,9 @@ export default function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn("flex items-center", className)} aria-label="House of Glamour Logo">
         <Image
-          src="https://i.imgur.com/q7O1tqj.png"
+          src="https://i.imgur.com/r5za9P8.jpeg"
           alt="House of Glamour Logo"
-          width={96}
+          width={56}
           height={56}
           className="object-contain"
           priority
