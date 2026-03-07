@@ -90,7 +90,7 @@ service cloud.firestore {
      * Enforces that the 'userId' field on a document cannot be changed during an update.
      */
     function isUserIdImmutable() {
-      return request.resource.data.userId == resource.data.userId;
+      return request.resource.data.id == resource.data.id;
     }
 
     // -------------------------------------------------------------------------
@@ -137,7 +137,18 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && request.resource.data.id == resource.data.id;
+      allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc()
+                // A user cannot change their own role or status unless they are an admin
+                && (isAdmin() || (request.resource.data.role == resource.data.role && request.resource.data.status == resource.data.status))
+                // A user can only increment their own usage count by 1, or leave it unchanged. They cannot decrement or reset it.
+                && (isAdmin() || (
+                    request.resource.data.aiGenerationsUsed == resource.data.aiGenerationsUsed ||
+                    request.resource.data.aiGenerationsUsed == resource.data.aiGenerationsUsed + 1
+                  ))
+                // Core IDs and timestamps are immutable
+                && request.resource.data.id == resource.data.id
+                && request.resource.data.email == resource.data.email
+                && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
 
       /**
@@ -150,7 +161,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /savedCreations/{creationId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
@@ -166,7 +177,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /bespokeInquiries/{inquiryId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
@@ -182,7 +193,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /consultationBookings/{bookingId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
@@ -198,7 +209,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /enrollments/{enrollmentId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
@@ -214,7 +225,7 @@ service cloud.firestore {
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /orders/{orderId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isCreatingOwnContent(userId);
         allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
         allow delete: if false; // Orders should generally not be deleted by users or admins.
@@ -349,5 +360,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

@@ -21,7 +21,7 @@ import {
     type User as FirebaseUser,
     getAdditionalUserInfo
 } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, type Firestore } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp, type Firestore } from "firebase/firestore";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
@@ -38,44 +38,49 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
     );
 }
 
-const createOrUpdateUserProfileDocument = (firestore: Firestore, user: FirebaseUser, isNewUser: boolean) => {
+const createOrUpdateUserProfileDocument = async (firestore: Firestore, user: FirebaseUser) => {
     const userRef = doc(firestore, 'users', user.uid);
+    
+    try {
+        const docSnap = await getDoc(userRef);
 
-    let userData;
-    const options: { merge?: boolean } = {};
-
-    if (isNewUser) {
-        // Data for a brand new user
-        userData = {
-            id: user.uid,
-            displayName: user.displayName,
-            email: user.email,
-            profileImageUrl: user.photoURL,
-            role: 'customer' as const,
-            status: 'active' as const,
-            aiGenerationsUsed: 0, // Initialize the counter
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        };
-    } else {
-        // Data for an existing user logging in (should be rare in signup flow, but good practice)
-        userData = {
-            displayName: user.displayName,
-            email: user.email,
-            profileImageUrl: user.photoURL,
-            updatedAt: serverTimestamp(),
-        };
-        options.merge = true; // Merge to avoid overwriting existing fields
-    }
-
-    setDoc(userRef, userData, options).catch(async (serverError) => {
+        if (!docSnap.exists()) {
+            // Document doesn't exist, so this is a new user signup.
+            const userData = {
+                id: user.uid,
+                displayName: user.displayName,
+                email: user.email,
+                profileImageUrl: user.photoURL,
+                role: 'customer' as const,
+                status: 'active' as const,
+                aiGenerationsUsed: 0, // Initialize the counter for new users
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+            };
+            await setDoc(userRef, userData);
+        } else {
+            // Document exists, this is a returning user login (e.g. from Google sign-in)
+            // We only update fields that might change.
+             const userData: any = {
+                displayName: user.displayName,
+                email: user.email,
+                profileImageUrl: user.photoURL,
+                updatedAt: serverTimestamp(),
+            };
+            // IMPORTANT: Only add aiGenerationsUsed if it's missing. Do not overwrite it.
+            if (docSnap.data().aiGenerationsUsed === undefined) {
+                userData.aiGenerationsUsed = 0;
+            }
+            await setDoc(userRef, userData, { merge: true });
+        }
+    } catch (serverError) {
+        const isNewUser = !(await getDoc(userRef)).exists();
         const permissionError = new FirestorePermissionError({
             path: userRef.path,
             operation: isNewUser ? 'create' : 'update',
-            requestResourceData: userData,
         });
         errorEmitter.emit('permission-error', permissionError);
-    });
+    }
 };
 
 
@@ -104,8 +109,7 @@ export default function SignupPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       if (result) {
-        const additionalUserInfo = getAdditionalUserInfo(result);
-        createOrUpdateUserProfileDocument(firestore, result.user, additionalUserInfo?.isNewUser ?? false);
+        await createOrUpdateUserProfileDocument(firestore, result.user);
         toast({ title: "Account created successfully!" });
         // The useEffect will handle redirection.
       }
@@ -155,7 +159,7 @@ export default function SignupPage() {
         photoURL: userCredential.user.photoURL 
       };
       
-      createOrUpdateUserProfileDocument(firestore, userWithDisplayName as FirebaseUser, true);
+      await createOrUpdateUserProfileDocument(firestore, userWithDisplayName as FirebaseUser);
 
       toast({ title: "Account created successfully!" });
       // The useEffect for `user` will handle the redirect.

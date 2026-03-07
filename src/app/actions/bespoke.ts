@@ -82,15 +82,14 @@ export async function getBespokeSuggestions(
   try {
     const result = await bespokeDesignAssistant(validatedFields.data as BespokeDesignAssistantInput);
 
-    // After successfully getting a suggestion, try to increment the usage count.
+    // The client will now be responsible for incrementing the count upon success.
+    // We still increment on the server as a fallback, but wrap it in a try/catch
+    // so that a backend auth failure doesn't crash the user's experience.
     try {
         const userRef = adminDb.collection('users').doc(userId);
-        const userDoc = await userRef.get();
-        if (userDoc.exists && userDoc.data()?.role !== 'admin') {
-            await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
-        }
+        await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
     } catch (dbError) {
-        console.warn("Could not increment AI generation count due to a database issue:", dbError);
+        console.warn(`AI generation count for user ${userId} may not have been incremented due to a backend issue:`, dbError);
     }
 
     if (!result) {

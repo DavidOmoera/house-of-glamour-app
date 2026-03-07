@@ -18,7 +18,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Skeleton } from "../ui/skeleton";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc } from 'firebase/firestore';
+import { doc, updateDoc, increment } from 'firebase/firestore';
 import { type UserProfile } from '@/lib/types';
 import { saveCreation } from "@/app/actions/creations";
 import { PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
@@ -233,7 +233,7 @@ function AssistantFormInner() {
   const generationsLeft = useMemo(() => {
     if (!userProfile || userProfile.role === 'admin') return null;
     const generationsUsed = typeof userProfile.aiGenerationsUsed === 'number' ? userProfile.aiGenerationsUsed : 0;
-    return FREE_GENERATION_LIMIT - generationsUsed;
+    return Math.max(0, FREE_GENERATION_LIMIT - generationsUsed);
   }, [userProfile]);
 
   const initialState: FormState = { 
@@ -247,14 +247,21 @@ function AssistantFormInner() {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (state.message && state.message !== "success") {
+    if (state.message === "success" && user && userProfile?.role !== 'admin') {
+        const userRef = doc(firestore, 'users', user.uid);
+        updateDoc(userRef, {
+            aiGenerationsUsed: increment(1)
+        }).catch(err => {
+            console.warn("Client-side increment failed. The server-side increment should still be attempted as a fallback.", err);
+        });
+    } else if (state.message && state.message !== "success") {
       toast({
         title: "Error",
         description: state.message,
         variant: "destructive",
       });
     }
-  }, [state, toast]);
+  }, [state, user, firestore, toast, userProfile?.role]);
 
   return (
     <>
@@ -298,7 +305,7 @@ function AssistantFormInner() {
                         </AlertDescription>
                     </Alert>
                 )}
-                {userProfile && userProfile.role !== 'admin' && generationsLeft !== null && generationsLeft > 0 && !isOverLimit && (
+                {userProfile && userProfile.role !== 'admin' && generationsLeft !== null && !isOverLimit && (
                     <p className="text-sm text-muted-foreground">
                         You have {generationsLeft} free generation{generationsLeft !== 1 ? 's' : ''} remaining.
                     </p>

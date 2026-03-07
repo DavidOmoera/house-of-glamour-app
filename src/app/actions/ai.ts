@@ -54,29 +54,23 @@ export async function getAIRecommendations(
   }
 
   try {
-    // This is the primary action. We want this to succeed even if the count update fails.
     const result = await personalizedOutfitRecommendations(validatedFields.data);
-
-    // After successfully getting a recommendation, try to increment the usage count.
-    // Wrap this in a try/catch so that a failure here does not prevent the user from seeing their result.
-    try {
-      const userRef = adminDb.collection('users').doc(userId);
-      // We don't need to read the doc first if we're just incrementing.
-      // But we should check for admin role if admins have unlimited usage.
-      const userDoc = await userRef.get();
-      if (userDoc.exists && userDoc.data()?.role !== 'admin') {
-        await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
-      }
-    } catch (dbError) {
-      // Log the database error on the server for debugging, but don't surface it to the user.
-      console.warn("Could not increment AI generation count due to a database issue:", dbError);
-    }
     
     if (!result || !result.recommendations || result.recommendations.length === 0) {
       return { 
         message: "Sorry, we couldn't generate recommendations at this time. Please try again.",
         originalInput: validatedFields.data 
       };
+    }
+
+    // The client will now be responsible for incrementing the count upon success.
+    // We still increment on the server as a fallback, but wrap it in a try/catch
+    // so that a backend auth failure doesn't crash the user's experience.
+    try {
+        const userRef = adminDb.collection('users').doc(userId);
+        await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
+    } catch (dbError) {
+        console.warn(`AI generation count for user ${userId} may not have been incremented due to a backend issue:`, dbError);
     }
 
     return { 
