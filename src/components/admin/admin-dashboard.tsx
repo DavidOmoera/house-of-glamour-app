@@ -211,7 +211,7 @@ function ProductsView() {
           <DialogTrigger asChild>
             <Button onClick={() => setSelectedProduct(null)}>Create Product</Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-xl">
+          <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{selectedProduct ? 'Edit Product' : 'Create New Product'}</DialogTitle>
             </DialogHeader>
@@ -406,7 +406,7 @@ function PlansView() {
           <DialogTrigger asChild>
             <Button onClick={() => setSelectedPlan(null)}>Create Plan</Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-xl">
+          <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{selectedPlan ? 'Edit Plan' : 'Create New Plan'}</DialogTitle>
             </DialogHeader>
