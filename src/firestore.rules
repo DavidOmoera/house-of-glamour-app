@@ -27,29 +27,15 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
     
-    // --- USER DATA ---
-    match /users/{userId} {
-      // Users can create their own document on signup.
-      allow create: if request.auth != null;
-      // Users can read and update their own profile document.
-      allow read, update: if isOwner(userId);
-    }
-    
-    // THIS IS THE KEY FIX:
-    // This rule recursively allows a user full read/write access to all documents
-    // within any of their own subcollections (e.g., cart, orders, savedCreations).
-    // The 'read' permission here correctly allows the 'list' operation on the collection.
-    match /users/{userId}/{subcollection}/{docId=**} {
-      allow read, write: if isOwner(userId);
+    // --- USER DATA & ADMIN OVERRIDE ---
+    // This single rule grants a user full read/write access to their own document tree (profile, cart, orders, etc.),
+    // and also allows an admin to read/write to any user's data tree.
+    // The recursive wildcard {document=**} matches the user document itself and all documents in all subcollections.
+    match /users/{userId}/{document=**} {
+      allow read, write: if isOwner(userId) || isAdmin();
     }
 
-    // --- ADMIN RULES ---
-    
-    // Admins can read and write to any user's data for management purposes.
-    match /users/{userId}/{document=**} {
-      allow read, write: if isAdmin();
-    }
-    
+    // --- ADMIN ROLE MANAGEMENT ---
     // For development, admin role management is open.
     // In production, you would restrict this to existing admins.
     match /roles_admin/{adminId} {
