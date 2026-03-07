@@ -1,12 +1,14 @@
 
 'use client';
 
+import Image from 'next/image';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { upsertProduct } from '@/app/actions/admin';
 import { useToast } from '@/hooks/use-toast';
 import { ProductFormData } from '@/lib/types';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +26,7 @@ const formSchema = z.object({
   price: z.preprocess((a) => parseFloat(z.string().parse(a)), z.number().nonnegative('Price must be a positive number')),
   category: z.enum(['ready-to-wear', 'bespoke', 'wedding-guest']),
   details: z.string().transform(val => val.split('\n').filter(Boolean)),
-  images: z.array(z.string()).default(['rtw-1']), // Default image, should be improved
+  images: z.array(z.string()).min(1, 'Please select at least one image'),
   featured: z.boolean().default(false),
   availableSizes: z.string().optional().transform(val => val ? val.split(',').map(s => s.trim()).filter(Boolean) : []),
 });
@@ -38,18 +40,14 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
   const { toast } = useToast();
   const { register, handleSubmit, control, formState: { errors, isSubmitting }, reset } = useForm<ProductFormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: product ? {
-      ...product,
-      details: product.details.join('\n'),
-      availableSizes: product.availableSizes?.join(', ')
-    } : {
+    defaultValues: {
       name: '',
       description: '',
       price: 0,
       category: 'ready-to-wear',
       featured: false,
       details: '',
-      images: ['rtw-1'],
+      images: [],
       availableSizes: ''
     }
   });
@@ -57,8 +55,9 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
   useEffect(() => {
     const defaultValues = product ? {
       ...product,
-      details: Array.isArray(product.details) ? product.details.join('\n') : product.details,
-      availableSizes: product.availableSizes?.join(', ')
+      details: Array.isArray(product.details) ? product.details.join('\n') : (product.details || ''),
+      availableSizes: product.availableSizes?.join(', ') || '',
+      images: product.images || [],
     } : {
       name: '',
       description: '',
@@ -66,7 +65,7 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
       category: 'ready-to-wear',
       featured: false,
       details: '',
-      images: ['rtw-1'],
+      images: [],
       availableSizes: ''
     };
     reset(defaultValues as any);
@@ -102,7 +101,7 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
                 name="category"
                 control={control}
                 render={({ field }) => (
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} value={field.value}>
                     <SelectTrigger>
                     <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
@@ -116,6 +115,53 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
             />
             {errors.category && <p className="text-destructive text-sm mt-1">{errors.category.message}</p>}
         </div>
+      </div>
+
+      <div className="grid gap-2">
+        <Label>Product Images</Label>
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 rounded-md border p-4 h-64 overflow-y-auto">
+          <Controller
+            name="images"
+            control={control}
+            render={({ field }) => (
+              <>
+                {PlaceHolderImages.map((image) => (
+                  <div key={image.id}>
+                    <Label htmlFor={image.id} className="cursor-pointer">
+                      <div className="relative aspect-square rounded-md overflow-hidden ring-offset-background has-[:checked]:ring-2 has-[:checked]:ring-primary">
+                        <Image
+                          src={image.imageUrl}
+                          alt={image.description}
+                          fill
+                          className="object-cover"
+                          sizes="100px"
+                        />
+                        <Checkbox
+                          id={image.id}
+                          checked={field.value?.includes(image.id)}
+                          onCheckedChange={(checked) => {
+                            return checked
+                              ? field.onChange([...(field.value || []), image.id])
+                              : field.onChange(
+                                  (field.value || []).filter(
+                                    (value) => value !== image.id
+                                  )
+                                );
+                          }}
+                          className="absolute top-2 right-2 border-background bg-white/50 data-[state=checked]:bg-primary"
+                        />
+                      </div>
+                      <span className="block text-center text-xs mt-1 truncate" title={image.id}>
+                        {image.id}
+                      </span>
+                    </Label>
+                  </div>
+                ))}
+              </>
+            )}
+          />
+        </div>
+        {errors.images && <p className="text-destructive text-sm mt-1">{errors.images.message as string}</p>}
       </div>
       
       <div className="grid gap-2">

@@ -1,6 +1,7 @@
 
 import { getApps, initializeApp, getApp, App } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { firebaseConfig } from '@/firebase/config';
 
 // A single, memoized instance of the initialized app.
 let adminApp: App | null = null;
@@ -17,8 +18,11 @@ export async function initializeAdminApp() {
     // According to Firebase documentation for hosted environments (like this one),
     // initializeApp() should be called with no arguments. It will automatically
     // use the project's Application Default Credentials.
+    // However, explicitly providing the projectId can resolve some auth issues.
     try {
-        adminApp = initializeApp();
+        adminApp = initializeApp({
+            projectId: firebaseConfig.projectId,
+        });
         const db = getFirestore(adminApp);
         return { app: adminApp, db };
     } catch (error: any) {
