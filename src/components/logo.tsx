@@ -5,16 +5,15 @@ import { cn } from '@/lib/utils';
 
 export default function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("flex items-center", className)}>
-      <div className="relative w-24 h-14" aria-label="House of Glamour Logo">
+    <Link href="/" className={cn("flex items-center", className)} aria-label="House of Glamour Logo">
         <Image
           src="/logo.jpg"
           alt="House of Glamour Logo"
-          fill
+          width={96}
+          height={56}
           className="object-contain"
           priority
         />
-      </div>
     </Link>
   );
 }
