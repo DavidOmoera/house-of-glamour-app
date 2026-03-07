@@ -1,14 +1,12 @@
 
 'use client';
 
-import Image from 'next/image';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { upsertProduct } from '@/app/actions/admin';
 import { useToast } from '@/hooks/use-toast';
 import { ProductFormData } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,10 +24,14 @@ const formSchema = z.object({
   price: z.preprocess((a) => parseFloat(z.string().parse(a)), z.number().nonnegative('Price must be a positive number')),
   category: z.enum(['ready-to-wear', 'bespoke', 'wedding-guest']),
   details: z.string().transform(val => val.split('\n').filter(Boolean)),
-  images: z.array(z.string()).min(1, 'Please select at least one image'),
+  images: z.string().min(10, 'Please provide at least one image URL.'),
   featured: z.boolean().default(false),
   availableSizes: z.string().optional().transform(val => val ? val.split(',').map(s => s.trim()).filter(Boolean) : []),
 });
+
+type FormValues = Omit<ProductFormData, 'details'> & {
+  details: string;
+};
 
 interface ProductFormProps {
   product?: ProductFormData | null;
@@ -38,7 +40,7 @@ interface ProductFormProps {
 
 export function ProductForm({ product, onFinished }: ProductFormProps) {
   const { toast } = useToast();
-  const { register, handleSubmit, control, formState: { errors, isSubmitting }, reset } = useForm<ProductFormData>({
+  const { register, handleSubmit, control, formState: { errors, isSubmitting }, reset } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
@@ -47,28 +49,32 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
       category: 'ready-to-wear',
       featured: false,
       details: '',
-      images: [],
+      images: '',
       availableSizes: ''
     }
   });
   
   useEffect(() => {
-    const defaultValues = product ? {
-      ...product,
-      details: Array.isArray(product.details) ? product.details.join('\n') : (product.details || ''),
-      availableSizes: product.availableSizes?.join(', ') || '',
-      images: product.images || [],
-    } : {
-      name: '',
-      description: '',
-      price: 0,
-      category: 'ready-to-wear',
-      featured: false,
-      details: '',
-      images: [],
-      availableSizes: ''
-    };
-    reset(defaultValues as any);
+    if (product) {
+      reset({
+        ...product,
+        details: Array.isArray(product.details) ? product.details.join('\n') : (product.details || ''),
+        availableSizes: product.availableSizes?.join(', ') || '',
+        images: Array.isArray(product.images) ? product.images.join('\n') : '',
+      });
+    } else {
+       reset({
+        id: undefined,
+        name: '',
+        description: '',
+        price: 0,
+        category: 'ready-to-wear',
+        featured: false,
+        details: '',
+        images: '',
+        availableSizes: ''
+      });
+    }
   }, [product, reset]);
 
   const onSubmit = async (data: any) => {
@@ -118,49 +124,13 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
       </div>
 
       <div className="grid gap-2">
-        <Label>Product Images</Label>
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 rounded-md border p-4 h-64 overflow-y-auto">
-          <Controller
-            name="images"
-            control={control}
-            render={({ field }) => (
-              <>
-                {PlaceHolderImages.map((image) => (
-                  <div key={image.id}>
-                    <Label htmlFor={image.id} className="cursor-pointer">
-                      <div className="relative aspect-square rounded-md overflow-hidden ring-offset-background has-[:checked]:ring-2 has-[:checked]:ring-primary">
-                        <Image
-                          src={image.imageUrl}
-                          alt={image.description}
-                          fill
-                          className="object-cover"
-                          sizes="100px"
-                        />
-                        <Checkbox
-                          id={image.id}
-                          checked={field.value?.includes(image.id)}
-                          onCheckedChange={(checked) => {
-                            return checked
-                              ? field.onChange([...(field.value || []), image.id])
-                              : field.onChange(
-                                  (field.value || []).filter(
-                                    (value) => value !== image.id
-                                  )
-                                );
-                          }}
-                          className="absolute top-2 right-2 border-background bg-white/50 data-[state=checked]:bg-primary"
-                        />
-                      </div>
-                      <span className="block text-center text-xs mt-1 truncate" title={image.id}>
-                        {image.id}
-                      </span>
-                    </Label>
-                  </div>
-                ))}
-              </>
-            )}
-          />
-        </div>
+        <Label htmlFor="images">Product Image URLs (one per line)</Label>
+        <Textarea 
+          id="images" 
+          {...register('images')} 
+          placeholder="https://images.unsplash.com/photo-1.jpg&#x0a;https://images.unsplash.com/photo-2.jpg"
+          rows={4}
+        />
         {errors.images && <p className="text-destructive text-sm mt-1">{errors.images.message as string}</p>}
       </div>
       

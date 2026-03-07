@@ -44,11 +44,16 @@ export async function updateInquiryStatus(inquiryId: string, status: string) {
 
 export async function upsertProduct(productData: ProductFormData) {
     try {
-        const { db } = await initializeAdminApp();
-        const { id, ...data } = productData;
+        await initializeAdminApp();
+        const db = getFirestore();
         
+        const { id, images, ...data } = productData;
+        
+        const imageList = images.split('\n').map(s => s.trim()).filter(Boolean);
+
         const docData = {
             ...data,
+            images: imageList,
             updatedAt: new Date(),
         };
 
@@ -70,6 +75,7 @@ export async function upsertProduct(productData: ProductFormData) {
         revalidatePath('/');
         return { success: true, message: `Product ${id ? 'updated' : 'created'} successfully.` };
     } catch (error: any) {
+        console.error('upsertProduct error:', error);
         return { success: false, message: error.message };
     }
 }
