@@ -28,7 +28,6 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&family=PT+Sans:wght@400;700&display=swap"
           rel="stylesheet"
         />
-        <Script src="https://js.paystack.co/v1/inline.js" strategy="afterInteractive" />
       </head>
       <body className="font-body antialiased">
         <ThemeProvider
