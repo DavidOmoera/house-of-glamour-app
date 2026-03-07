@@ -3,7 +3,7 @@
 
 import { bespokeDesignAssistant, BespokeDesignAssistantInput, BespokeDesignAssistantOutput } from "@/ai/flows/bespoke-design-assistant";
 import { z } from "zod";
-import { initializeAdminApp } from "@/lib/firebase-admin";
+import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { UserProfile } from "@/lib/types";
 
@@ -82,13 +82,12 @@ export async function getBespokeSuggestions(
     return { message: "Please sign in to use the Bespoke Design Assistant." };
   }
 
-  const { db } = await initializeAdminApp();
-  const adminRef = db.collection('roles_admin').doc(userId);
+  const adminRef = adminDb.collection('roles_admin').doc(userId);
   const adminDoc = await adminRef.get();
   const isAdmin = adminDoc.exists;
 
   if (!isAdmin) {
-    const userRef = db.collection('users').doc(userId);
+    const userRef = adminDb.collection('users').doc(userId);
     const userDoc = await userRef.get();
 
     if (!userDoc.exists) {
@@ -99,7 +98,7 @@ export async function getBespokeSuggestions(
     const generationsUsed = userData.aiGenerationsUsed || 0;
 
     if (generationsUsed >= FREE_GENERATION_LIMIT) {
-       const subsRef = db.collection('users').doc(userId).collection('subscriptions');
+       const subsRef = adminDb.collection('users').doc(userId).collection('subscriptions');
        const activeSubSnapshot = await subsRef.where('status', 'in', ['trialing', 'active']).limit(1).get();
        
        if (activeSubSnapshot.empty) {
@@ -119,7 +118,7 @@ export async function getBespokeSuggestions(
     }
     
     if (!isAdmin) {
-      const userRef = db.collection('users').doc(userId);
+      const userRef = adminDb.collection('users').doc(userId);
       await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
     }
 

@@ -2,9 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getFirestore } from 'firebase-admin/firestore';
-import { initializeAdminApp } from '@/lib/firebase-admin';
-import { auth } from 'firebase-admin';
+import { adminDb } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 
 const ContactSchema = z.object({
@@ -46,8 +44,7 @@ export async function submitInquiry(
   }
 
   try {
-    const { db } = await initializeAdminApp();
-    const inquiryRef = db.collection('contactInquiries').doc();
+    const inquiryRef = adminDb.collection('contactInquiries').doc();
     
     // In a real app, you might want to associate this with a logged-in user
     // const user = auth().currentUser; 

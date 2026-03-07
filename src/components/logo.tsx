@@ -13,6 +13,7 @@ export default function Logo({ className }: { className?: string }) {
           fill
           className="object-contain"
           priority
+          unoptimized
         />
       </div>
     </Link>

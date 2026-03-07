@@ -2,14 +2,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getFirestore } from 'firebase-admin/firestore';
-import { initializeAdminApp } from '@/lib/firebase-admin';
+import { adminDb } from '@/lib/firebase-admin';
 import { ProductFormData } from '@/lib/types';
 
 export async function updateUserStatus(userId: string, status: 'active' | 'blocked') {
   try {
-    const { db } = await initializeAdminApp();
-    const userRef = db.collection('users').doc(userId);
+    const userRef = adminDb.collection('users').doc(userId);
     await userRef.update({ status: status, updatedAt: new Date() });
     revalidatePath('/admin');
     return { success: true, message: `User status updated to ${status}.` };
@@ -20,8 +18,7 @@ export async function updateUserStatus(userId: string, status: 'active' | 'block
 
 export async function updateOrderStatus(userId: string, orderId: string, status: string) {
     try {
-        const { db } = await initializeAdminApp();
-        const orderRef = db.collection('users').doc(userId).collection('orders').doc(orderId);
+        const orderRef = adminDb.collection('users').doc(userId).collection('orders').doc(orderId);
         await orderRef.update({ orderStatus: status, updatedAt: new Date() });
         revalidatePath('/admin');
         return { success: true, message: `Order status updated to ${status}.` };
@@ -32,8 +29,7 @@ export async function updateOrderStatus(userId: string, orderId: string, status:
 
 export async function updateInquiryStatus(inquiryId: string, status: string) {
     try {
-        const { db } = await initializeAdminApp();
-        const inquiryRef = db.collection('contactInquiries').doc(inquiryId);
+        const inquiryRef = adminDb.collection('contactInquiries').doc(inquiryId);
         await inquiryRef.update({ status: status });
         revalidatePath('/admin');
         return { success: true, message: `Inquiry status updated to ${status}.` };
@@ -44,9 +40,6 @@ export async function updateInquiryStatus(inquiryId: string, status: string) {
 
 export async function upsertProduct(productData: ProductFormData) {
     try {
-        await initializeAdminApp();
-        const db = getFirestore();
-        
         const { id, images, ...data } = productData;
         
         const imageList = images.split('\n').map(s => s.trim()).filter(Boolean);
@@ -59,11 +52,11 @@ export async function upsertProduct(productData: ProductFormData) {
 
         if (id) {
             // Update existing product
-            const productRef = db.collection('products').doc(id);
+            const productRef = adminDb.collection('products').doc(id);
             await productRef.update(docData);
         } else {
             // Create new product
-            const productRef = db.collection('products').doc();
+            const productRef = adminDb.collection('products').doc();
             await productRef.set({
                 ...docData,
                 id: productRef.id,
@@ -82,8 +75,7 @@ export async function upsertProduct(productData: ProductFormData) {
 
 export async function deleteProduct(productId: string) {
     try {
-        const { db } = await initializeAdminApp();
-        await db.collection('products').doc(productId).delete();
+        await adminDb.collection('products').doc(productId).delete();
         revalidatePath('/admin');
         revalidatePath('/products');
         revalidatePath('/');

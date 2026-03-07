@@ -2,9 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
-import { initializeAdminApp } from '@/lib/firebase-admin';
+import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 
 const ProfileSchema = z.object({
@@ -45,14 +43,11 @@ export async function updateProfile(
   const { displayName } = validatedFields.data;
 
   try {
-    const { app, db } = await initializeAdminApp();
-    const auth = getAuth(app);
-    
     // Update Firebase Auth display name
-    await auth.updateUser(userId, { displayName });
+    await adminAuth.updateUser(userId, { displayName });
 
     // Update Firestore display name
-    const userRef = db.collection('users').doc(userId);
+    const userRef = adminDb.collection('users').doc(userId);
     await userRef.update({ 
         displayName: displayName,
         updatedAt: new Date(),

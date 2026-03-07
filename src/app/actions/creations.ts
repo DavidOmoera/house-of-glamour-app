@@ -1,7 +1,8 @@
+
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { initializeAdminApp } from '@/lib/firebase-admin';
+import { adminDb } from '@/lib/firebase-admin';
 import { z } from 'zod';
 import { Recommendation } from './ai';
 import { PersonalizedOutfitRecommendationsInput } from '@/ai/flows/personalized-outfit-recommendations-flow';
@@ -31,10 +32,9 @@ export async function saveCreation(data: CreationData) {
   }
 
   try {
-    const { db } = await initializeAdminApp();
     const { userId, ...creationData } = validatedData.data;
 
-    const creationRef = db.collection('users').doc(userId).collection('savedCreations').doc();
+    const creationRef = adminDb.collection('users').doc(userId).collection('savedCreations').doc();
     
     await creationRef.set({
       id: creationRef.id,
@@ -57,8 +57,7 @@ export async function deleteCreation(userId: string, creationId: string) {
     }
 
     try {
-        const { db } = await initializeAdminApp();
-        const creationRef = db.collection('users').doc(userId).collection('savedCreations').doc(creationId);
+        const creationRef = adminDb.collection('users').doc(userId).collection('savedCreations').doc(creationId);
         await creationRef.delete();
         revalidatePath('/profile');
         return { success: true, message: 'Creation deleted.' };

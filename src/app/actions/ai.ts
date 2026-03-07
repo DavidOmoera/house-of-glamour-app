@@ -3,7 +3,7 @@
 
 import { personalizedOutfitRecommendations, PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
 import { z } from "zod";
-import { initializeAdminApp } from "@/lib/firebase-admin";
+import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { UserProfile } from "@/lib/types";
 
@@ -56,15 +56,13 @@ export async function getAIRecommendations(
     };
   }
   
-  const { db } = await initializeAdminApp();
-
   // Check for admin role
-  const adminRef = db.collection('roles_admin').doc(userId);
+  const adminRef = adminDb.collection('roles_admin').doc(userId);
   const adminDoc = await adminRef.get();
   const isAdmin = adminDoc.exists;
 
   if (!isAdmin) {
-    const userRef = db.collection('users').doc(userId);
+    const userRef = adminDb.collection('users').doc(userId);
     const userDoc = await userRef.get();
 
     if (!userDoc.exists) {
@@ -75,7 +73,7 @@ export async function getAIRecommendations(
     const generationsUsed = userData.aiGenerationsUsed || 0;
 
     if (generationsUsed >= FREE_GENERATION_LIMIT) {
-       const subsRef = db.collection('users').doc(userId).collection('subscriptions');
+       const subsRef = adminDb.collection('users').doc(userId).collection('subscriptions');
        const activeSubSnapshot = await subsRef.where('status', 'in', ['trialing', 'active']).limit(1).get();
        
        if (activeSubSnapshot.empty) {
@@ -93,7 +91,7 @@ export async function getAIRecommendations(
     const result = await personalizedOutfitRecommendations(validatedFields.data);
 
     if (!isAdmin) {
-      const userRef = db.collection('users').doc(userId);
+      const userRef = adminDb.collection('users').doc(userId);
       await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
     }
 
