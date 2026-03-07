@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { useCollection, useFirestore, useMemoFirebase, type WithId } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import ProductCard from '@/components/collections/product-card';
@@ -43,8 +43,9 @@ const mockProductForTesting: WithId<Product> = {
 };
 
 
-export default function CollectionPage({ params }: { params: { category: Category } }) {
-  const { category } = params;
+export default function CollectionPage() {
+  const params = useParams();
+  const category = params.category as Category;
   const firestore = useFirestore();
 
   const productsQuery = useMemoFirebase(() => {
