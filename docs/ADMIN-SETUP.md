@@ -39,4 +39,17 @@ This is not a code bug, but a configuration step that must be completed manually
 
 ---
 
+### What If The Service Account Still Doesn't Appear?
+
+If you follow the steps above and **no rows appear** after filtering, it means your project is in a highly unusual state that can only be resolved by Google Cloud Support.
+
+**Next Steps:**
+
+1.  **Use the Immediate Workaround:** Go to your Admin Dashboard, click the "Products" tab, and use the **"Seed Sample Products"** button. This will populate your site with products right away, unblocking your development.
+2.  **Contact Google Cloud Support:**
+    *   Go to the [Google Cloud Console Support Page](https://console.cloud.google.com/support).
+    *   Create a new support case.
+    *   Explain the issue clearly. You can use this template:
+        > "The service account `service-353502129899@gcp-sa-apphosting.iam.gserviceaccount.com` for my Firebase App Hosting backend is not visible on the IAM page for project `studio-231421685-eeae7`. I have checked 'Include Google-provided role grants' and filtered by the principal email, but it does not appear. I need to grant this service account the `Cloud Datastore User` role to allow my app to access Firestore, but I am unable to do so."
+
 After completing these steps, the permission error will be resolved. Wait about 30 seconds, then refresh your Admin Dashboard and try creating a product again. It should now work successfully.
