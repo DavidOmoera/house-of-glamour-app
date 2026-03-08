@@ -1,0 +1,22 @@
+{
+  "id": "PASTE_AUTO_ID_HERE",
+  "name": "The Midnight Bloom Gown",
+  "category": "ready-to-wear",
+  "price": 75000,
+  "description": "A stunning silk gown with a floral pattern that seems to float on air. Perfect for evening events.",
+  "details": [
+    "100% Mulberry Silk",
+    "Hand-sewn embellishments",
+    "Floor length",
+    "Dry clean only"
+  ],
+  "images": [
+    "rtw-1"
+  ],
+  "featured": true,
+  "availableSizes": [
+    "S",
+    "M",
+    "L"
+  ]
+}
