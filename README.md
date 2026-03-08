@@ -36,7 +36,13 @@ To access the Admin Dashboard on your live site, you must manually add your user
 8.  Click **"Save"**.
 9.  Now, when you go to the `/admin` page on your live site, you should have full access to the dashboard.
 
-### 3. Update Product Images
+### 3. Troubleshooting Admin Errors
+
+If you have granted yourself admin access but are still seeing **"Permission Denied"** or **"Could not refresh access token"** errors when trying to create/edit products or plans, it is due to a server permission issue.
+
+**Please follow the step-by-step guide in `docs/ADMIN-SETUP.md` to resolve this.**
+
+### 4. Update Product Images
 
 The application uses a central file to manage product imagery.
 
@@ -46,7 +52,7 @@ The application uses a central file to manage product imagery.
 4.  Update the `imageUrl` for each product with the public URL of your actual product photo. The `id` in this file must match the `images` array you set for the product in the Admin Dashboard.
 5.  Commit and push this change to your GitHub repository. Vercel will automatically redeploy your site with the updated images.
 
-### 4. Customize Site Content
+### 5. Customize Site Content
 
 Review all the pages and update the text (descriptions, "About Us" sections, contact details in the footer, etc.) to match your brand's voice and information.
 
