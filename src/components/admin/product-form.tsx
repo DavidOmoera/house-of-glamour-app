@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
@@ -24,14 +23,12 @@ const formSchema = z.object({
   price: z.preprocess((a) => parseFloat(z.string().parse(a)), z.number().nonnegative('Price must be a positive number')),
   category: z.enum(['ready-to-wear', 'bespoke', 'wedding-guest']),
   details: z.string().transform(val => val.split('\n').filter(Boolean)),
-  images: z.string().min(10, 'Please provide at least one image URL.'),
+  images: z.string().min(10, 'Please provide at least one image ID.').transform(val => val.split('\n').map(s => s.trim()).filter(Boolean)),
   featured: z.boolean().default(false),
   availableSizes: z.string().optional().transform(val => val ? val.split(',').map(s => s.trim()).filter(Boolean) : []),
 });
 
-type FormValues = Omit<ProductFormData, 'details'> & {
-  details: string;
-};
+type FormValues = z.input<typeof formSchema>;
 
 interface ProductFormProps {
   product?: ProductFormData | null;
@@ -77,7 +74,7 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
     }
   }, [product, reset]);
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
     const result = await upsertProduct(data);
     if (result.success) {
       toast({ title: 'Success', description: result.message });
@@ -124,11 +121,11 @@ export function ProductForm({ product, onFinished }: ProductFormProps) {
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor="images">Product Image URLs (one per line)</Label>
+        <Label htmlFor="images">Product Image IDs (one per line, from placeholder-images.json)</Label>
         <Textarea 
           id="images" 
           {...register('images')} 
-          placeholder="https://images.unsplash.com/photo-1.jpg&#x0a;https://images.unsplash.com/photo-2.jpg"
+          placeholder="rtw-1&#x0a;rtw-2"
           rows={4}
         />
         {errors.images && <p className="text-destructive text-sm mt-1">{errors.images.message as string}</p>}

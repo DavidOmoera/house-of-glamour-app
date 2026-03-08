@@ -40,13 +40,10 @@ export async function updateInquiryStatus(inquiryId: string, status: string) {
 
 export async function upsertProduct(productData: ProductFormData) {
     try {
-        const { id, images, ...data } = productData;
+        const { id, ...data } = productData;
         
-        const imageList = images.split('\n').map(s => s.trim()).filter(Boolean);
-
         const docData = {
             ...data,
-            images: imageList,
             updatedAt: new Date(),
         };
 
