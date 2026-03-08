@@ -68,8 +68,13 @@ export async function upsertProduct(productData: ProductFormData) {
         revalidatePath('/');
         return { success: true, message: `Product ${id ? 'updated' : 'created'} successfully.` };
     } catch (error: any) {
-        console.error('CRITICAL: upsertProduct server action failed. This is likely an issue with the App Hosting environment\'s service account permissions.', error);
-        return { success: false, message: 'A server authentication error occurred. Could not verify admin permissions to write to the database.' };
+        const errorMessage = error.message?.toLowerCase() || '';
+        if (errorMessage.includes('permission denied') || errorMessage.includes('access token')) {
+             console.error('CRITICAL: upsertProduct failed due to a permissions issue. The App Hosting service account likely needs the "Cloud Datastore User" role in IAM.', error);
+             return { success: false, message: 'Server Permission Error: The App Hosting service account is missing the "Cloud Datastore User" role. Please add this role in the Google Cloud IAM console.' };
+        }
+        console.error('Error in upsertProduct server action:', error);
+        return { success: false, message: 'An unexpected error occurred while saving the product.' };
     }
 }
 
@@ -81,8 +86,13 @@ export async function deleteProduct(productId: string) {
         revalidatePath('/');
         return { success: true, message: 'Product deleted successfully.' };
     } catch (error: any) {
-        console.error('CRITICAL: deleteProduct server action failed. This is likely an issue with the App Hosting environment\'s service account permissions.', error);
-        return { success: false, message: 'A server authentication error occurred. Could not verify admin permissions to write to the database.' };
+        const errorMessage = error.message?.toLowerCase() || '';
+        if (errorMessage.includes('permission denied') || errorMessage.includes('access token')) {
+            console.error('CRITICAL: deleteProduct failed due to a permissions issue. The App Hosting service account likely needs the "Cloud Datastore User" role in IAM.', error);
+            return { success: false, message: 'Server Permission Error: The App Hosting service account is missing the "Cloud Datastore User" role. Please add this role in the Google Cloud IAM console.' };
+        }
+        console.error('Error in deleteProduct server action:', error);
+        return { success: false, message: 'An unexpected error occurred while deleting the product.' };
     }
 }
 
@@ -114,8 +124,13 @@ export async function upsertPlan(planData: PlanFormData) {
         revalidatePath('/pricing');
         return { success: true, message: `Plan ${id ? 'updated' : 'created'} successfully.` };
     } catch (error: any) {
-        console.error('CRITICAL: upsertPlan server action failed. This is likely an issue with the App Hosting environment\'s service account permissions.', error);
-        return { success: false, message: 'A server authentication error occurred. Could not verify admin permissions to write to the database.' };
+        const errorMessage = error.message?.toLowerCase() || '';
+        if (errorMessage.includes('permission denied') || errorMessage.includes('access token')) {
+            console.error('CRITICAL: upsertPlan failed due to a permissions issue. The App Hosting service account likely needs the "Cloud Datastore User" role in IAM.', error);
+            return { success: false, message: 'Server Permission Error: The App Hosting service account is missing the "Cloud Datastore User" role. Please add this role in the Google Cloud IAM console.' };
+        }
+        console.error('Error in upsertPlan server action:', error);
+        return { success: false, message: 'An unexpected error occurred while saving the plan.' };
     }
 }
 
@@ -126,7 +141,12 @@ export async function deletePlan(planId: string) {
         revalidatePath('/pricing');
         return { success: true, message: 'Plan deleted successfully.' };
     } catch (error: any) {
-        console.error('CRITICAL: deletePlan server action failed. This is likely an issue with the App Hosting environment\'s service account permissions.', error);
-        return { success: false, message: 'A server authentication error occurred. Could not verify admin permissions to write to the database.' };
+       const errorMessage = error.message?.toLowerCase() || '';
+        if (errorMessage.includes('permission denied') || errorMessage.includes('access token')) {
+            console.error('CRITICAL: deletePlan failed due to a permissions issue. The App Hosting service account likely needs the "Cloud Datastore User" role in IAM.', error);
+            return { success: false, message: 'Server Permission Error: The App Hosting service account is missing the "Cloud Datastore User" role. Please add this role in the Google Cloud IAM console.' };
+        }
+        console.error('Error in deletePlan server action:', error);
+        return { success: false, message: 'An unexpected error occurred while deleting the plan.' };
     }
 }
