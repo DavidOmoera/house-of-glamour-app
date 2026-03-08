@@ -1,7 +1,7 @@
 'use client';
 import { notFound, useParams } from 'next/navigation';
-import { useDoc, useFirestore, useMemoFirebase, useUser, useCurrency, type WithId } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useCurrency, type WithId } from '@/firebase';
+import { query, collection, where, limit } from 'firebase/firestore';
 import { type Product } from '@/lib/types';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -40,10 +40,13 @@ export default function ProductDetailPage() {
   const { formatCurrency } = useCurrency();
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
-  const productRef = useMemoFirebase(() => {
-    return doc(firestore, 'products', id);
+  const productQuery = useMemoFirebase(() => {
+    if (!id) return null;
+    return query(collection(firestore, 'products'), where('id', '==', id), limit(1));
   }, [firestore, id]);
-  const { data: product, isLoading } = useDoc<WithId<Product>>(productRef);
+
+  const { data: products, isLoading } = useCollection<WithId<Product>>(productQuery);
+  const product = products?.[0];
 
   if (isLoading) {
     return <ProductDetailSkeleton />;
