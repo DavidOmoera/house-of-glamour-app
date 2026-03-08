@@ -1,13 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import { useCollection, useFirestore, useMemoFirebase, type WithId } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import ProductCard from '@/components/collections/product-card';
 import ProductCardSkeleton from '@/components/collections/product-card-skeleton';
 import { Product } from '@/lib/types';
-import { mockProductForTesting } from '@/lib/data';
 
 type Category = 'all' | 'bespoke' | 'ready-to-wear' | 'wedding-guest';
 
@@ -43,20 +41,7 @@ export default function CollectionPage() {
     return query(productsCollection, where('category', '==', category));
   }, [firestore, category]);
 
-  const { data: productsFromDb, isLoading } = useCollection<WithId<Product>>(productsQuery);
-
-  const products = useMemo(() => {
-    const allProducts = [...(productsFromDb || [])];
-    
-    // Add mock product for testing if it's not already in the list from the DB
-    if (!allProducts.find(p => p.id === mockProductForTesting.id)) {
-        if (category === 'all' || category === mockProductForTesting.category) {
-            allProducts.unshift(mockProductForTesting); // Add to the beginning for visibility
-        }
-    }
-    
-    return allProducts;
-  }, [productsFromDb, category]);
+  const { data: products, isLoading } = useCollection<WithId<Product>>(productsQuery);
 
   if (!categoryDetails[category]) {
     notFound();
@@ -72,7 +57,7 @@ export default function CollectionPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-        {isLoading && !products.length ? (
+        {isLoading ? (
           Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)
         ) : products && products.length > 0 ? (
           products.map((product) => (
