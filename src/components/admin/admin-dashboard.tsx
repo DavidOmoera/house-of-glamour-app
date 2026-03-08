@@ -3,10 +3,11 @@
 
 import React, { useState, useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useCurrency, type WithId } from '@/firebase';
-import { collection, collectionGroup, query, orderBy } from 'firebase/firestore';
+import { collection, collectionGroup, query, orderBy, Timestamp, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateUserStatus, updateOrderStatus, deleteProduct, updateInquiryStatus, upsertPlan, deletePlan } from '@/app/actions/admin';
 import { UserProfile, Order, Product, ProductFormData, ContactInquiry, Plan, PlanFormData, Subscription } from '@/lib/types';
+import { products as seedProducts } from '@/lib/data';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -191,6 +192,34 @@ function ProductsView() {
   const { data: products, isLoading } = useCollection<WithId<Product>>(productsQuery);
   const [isFormOpen, setFormOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<WithId<Product> | null>(null);
+  const [isSeeding, setIsSeeding] = useState(false);
+
+  const handleSeed = async () => {
+    if (!confirm('This will add all sample products to your database. This may create duplicates if products already exist with the same ID. Continue?')) return;
+    setIsSeeding(true);
+    try {
+        const batch = writeBatch(firestore);
+        const productsCollection = collection(firestore, 'products');
+
+        seedProducts.forEach(product => {
+            const docRef = doc(productsCollection, product.id);
+            const dataWithTimestamps = {
+                ...product,
+                createdAt: Timestamp.now(),
+                updatedAt: Timestamp.now()
+            };
+            batch.set(docRef, dataWithTimestamps);
+        });
+
+        await batch.commit();
+        toast({ title: 'Success', description: 'Database has been seeded with products.' });
+    } catch (error: any) {
+        console.error("Seeding error:", error);
+        toast({ title: 'Seeding Error', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsSeeding(false);
+    }
+  };
 
   const handleDelete = async (productId: string) => {
     if (!confirm('Are you sure you want to delete this product?')) return;
@@ -206,7 +235,11 @@ function ProductsView() {
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      <div className="flex justify-end mb-4 gap-2">
+         <Button onClick={handleSeed} disabled={isSeeding} variant="outline">
+          {isSeeding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Seed Sample Products
+        </Button>
         <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => setSelectedProduct(null)}>Create Product</Button>
