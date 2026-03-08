@@ -1,7 +1,7 @@
 'use client';
 import { notFound, useParams } from 'next/navigation';
-import { useCollection, useFirestore, useMemoFirebase, useUser, useCurrency, type WithId } from '@/firebase';
-import { collection, query, where, limit } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase, useUser, useCurrency, type WithId } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { type Product } from '@/lib/types';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -40,14 +40,13 @@ export default function ProductDetailPage() {
   const { formatCurrency } = useCurrency();
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
-  const productQuery = useMemoFirebase(() => {
+  const productRef = useMemoFirebase(() => {
     if (!id) return null;
-    // Query for the document where the 'id' field matches the URL parameter.
-    return query(collection(firestore, 'products'), where('id', '==', id), limit(1));
+    // Directly reference the document by its ID.
+    return doc(firestore, 'products', id);
   }, [firestore, id]);
 
-  const { data: products, isLoading } = useCollection<WithId<Product>>(productQuery);
-  const product = products?.[0];
+  const { data: product, isLoading } = useDoc<WithId<Product>>(productRef);
 
   if (isLoading) {
     return <ProductDetailSkeleton />;
