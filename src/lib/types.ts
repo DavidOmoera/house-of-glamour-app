@@ -60,8 +60,8 @@ export type ProductFormData = {
     description: string;
     price: number;
     category: 'ready-to-wear' | 'bespoke' | 'wedding-guest';
-    details: string[];
-    images: string[];
+    details: string[] | string;
+    images: string[] | string;
     featured: boolean;
     availableSizes?: string[];
 };

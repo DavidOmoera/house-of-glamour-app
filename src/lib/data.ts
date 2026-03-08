@@ -9,4 +9,6 @@ export type Product = {
   images: string[];
   featured?: boolean;
   availableSizes?: string[];
+  createdAt: any; // Using `any` to avoid timestamp type issues in client-only data
+  updatedAt: any;
 };

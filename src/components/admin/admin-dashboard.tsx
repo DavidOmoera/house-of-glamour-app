@@ -7,7 +7,6 @@ import { collection, collectionGroup, query, orderBy, Timestamp, writeBatch, doc
 import { useToast } from '@/hooks/use-toast';
 import { updateUserStatus, updateOrderStatus, deleteProduct, updateInquiryStatus, upsertPlan, deletePlan } from '@/app/actions/admin';
 import { UserProfile, Order, Product, ProductFormData, ContactInquiry, Plan, PlanFormData, Subscription } from '@/lib/types';
-import { products as seedProducts } from '@/lib/data';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -29,8 +28,77 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+
+
+const seedProducts: Omit<Product, 'createdAt' | 'updatedAt'>[] = [
+  {
+    id: 'rtw-gown-01',
+    name: 'The Midnight Bloom Gown',
+    category: 'ready-to-wear',
+    price: 75000,
+    description: 'A stunning silk gown with a floral pattern that seems to float on air. Perfect for evening events.',
+    details: ['100% Mulberry Silk', 'Hand-sewn embellishments', 'Floor length', 'Dry clean only'],
+    images: ['rtw-1'],
+    featured: true,
+    availableSizes: ['S', 'M', 'L'],
+  },
+  {
+    id: 'bespoke-jacket-01',
+    name: 'The Artisan Tailored Jacket',
+    category: 'bespoke',
+    price: 0,
+    description: 'A masterpiece of tailoring, this jacket is crafted to your exact measurements and style preferences. Price upon inquiry.',
+    details: ['Custom measurements required', 'Choice of premium fabrics', 'Personalized design consultation', 'Hand-stitched details'],
+    images: ['bespoke-2'],
+    featured: true,
+    availableSizes: ['Custom'],
+  },
+  {
+    id: 'wedding-guest-dress-01',
+    name: 'The Garden Party Dress',
+    category: 'wedding-guest',
+    price: 52000,
+    description: 'A beautiful floral dress designed to make you the best-dressed guest at any wedding.',
+    details: ['Lightweight crepe fabric', 'Midi length with side slit', 'Adjustable shoulder straps', 'Fully lined'],
+    images: ['wedding-3'],
+    featured: true,
+    availableSizes: ['S', 'M', 'L', 'XL'],
+  },
+    {
+    id: 'rtw-suit-01',
+    name: 'The Onyx Power Suit',
+    category: 'ready-to-wear',
+    price: 89000,
+    description: 'Command attention with this impeccably tailored pantsuit in deep onyx. A modern staple for the powerful woman.',
+    details: ['Italian wool blend', 'Structured shoulders', 'High-waisted trousers', 'Satin lining'],
+    images: ['rtw-2'],
+    featured: false,
+    availableSizes: ['XS', 'S', 'M', 'L'],
+  },
+  {
+    id: 'bespoke-gown-01',
+    name: 'The Celestial Evening Gown',
+    category: 'bespoke',
+    price: 0,
+    description: 'A one-of-a-kind evening gown created in collaboration with our designers. Features intricate beading and a flowing silhouette.',
+    details: ['Contact for consultation', 'Infinite fabric and color options', 'Includes multiple fittings', 'A true couture experience'],
+    images: ['bespoke-3'],
+    featured: false,
+    availableSizes: ['Custom'],
+  },
+   {
+    id: 'wedding-guest-dress-02',
+    name: 'The Riviera Cocktail Dress',
+    category: 'wedding-guest',
+    price: 48500,
+    description: 'Chic and sophisticated, this cocktail dress is perfect for a seaside or city wedding celebration.',
+    details: ['Satin-finish fabric', 'Asymmetrical neckline', 'Knee-length', 'Concealed side zipper'],
+    images: ['wedding-2'],
+    featured: false,
+    availableSizes: ['S', 'M', 'L'],
+  },
+];
 
 
 const statusColors: { [key: string]: string } = {
@@ -233,7 +301,6 @@ function ProductsView() {
   };
 
   const handleDelete = async (productId: string) => {
-    if (!confirm('Are you sure you want to delete this product?')) return;
     const result = await deleteProduct(productId);
      if (result.success) {
       toast({ title: 'Success', description: result.message });
@@ -299,9 +366,25 @@ function ProductsView() {
                 <Button variant="ghost" size="icon" onClick={() => { setSelectedProduct(product); setFormOpen(true); }}>
                   <Edit className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(product.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This will permanently delete the product "{product.name}". This action cannot be undone.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(product.id)}>Delete</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
               </TableCell>
             </TableRow>
           ))}
@@ -449,7 +532,6 @@ function PlansView() {
   const [selectedPlan, setSelectedPlan] = useState<WithId<Plan> | null>(null);
 
   const handleDelete = async (planId: string) => {
-    if (!confirm('Are you sure you want to delete this plan?')) return;
     const result = await deletePlan(planId);
      if (result.success) {
       toast({ title: 'Success', description: result.message });
@@ -496,9 +578,25 @@ function PlansView() {
                 <Button variant="ghost" size="icon" onClick={() => { setSelectedPlan(plan); setFormOpen(true); }}>
                   <Edit className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(plan.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                 <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This will permanently delete the plan "{plan.name}". This action cannot be undone.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(plan.id)}>Delete</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
               </TableCell>
             </TableRow>
           ))}
@@ -541,5 +639,3 @@ export default function AdminDashboard() {
     </Tabs>
   );
 }
-
-    

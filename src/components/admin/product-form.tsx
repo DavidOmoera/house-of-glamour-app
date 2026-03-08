@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
@@ -23,7 +24,7 @@ const formSchema = z.object({
   price: z.preprocess((a) => parseFloat(z.string().parse(a)), z.number().nonnegative('Price must be a positive number')),
   category: z.enum(['ready-to-wear', 'bespoke', 'wedding-guest']),
   details: z.string().transform(val => val.split('\n').filter(Boolean)),
-  images: z.string().min(10, 'Please provide at least one image ID.').transform(val => val.split('\n').map(s => s.trim()).filter(Boolean)),
+  images: z.string().min(3, 'Please provide at least one image ID.').transform(val => val.split('\n').map(s => s.trim()).filter(Boolean)),
   featured: z.boolean().default(false),
   availableSizes: z.string().optional().transform(val => val ? val.split(',').map(s => s.trim()).filter(Boolean) : []),
 });
