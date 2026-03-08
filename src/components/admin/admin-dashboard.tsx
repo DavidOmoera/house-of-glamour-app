@@ -20,6 +20,18 @@ import { MoreHorizontal, Loader2, Users, ShoppingCart, Package, Trash2, Edit, Ma
 import { ProductForm } from './product-form';
 import { PlanForm } from './plan-form';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+
 
 const statusColors: { [key: string]: string } = {
   active: 'bg-green-500',
@@ -195,7 +207,6 @@ function ProductsView() {
   const [isSeeding, setIsSeeding] = useState(false);
 
   const handleSeed = async () => {
-    if (!confirm('This will add all sample products to your database. This may create duplicates if products already exist with the same ID. Continue?')) return;
     setIsSeeding(true);
     try {
         const batch = writeBatch(firestore);
@@ -236,10 +247,27 @@ function ProductsView() {
   return (
     <div>
       <div className="flex justify-end mb-4 gap-2">
-         <Button onClick={handleSeed} disabled={isSeeding} variant="outline">
-          {isSeeding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Seed Sample Products
-        </Button>
+         <AlertDialog>
+          <AlertDialogTrigger asChild>
+             <Button variant="outline" disabled={isSeeding}>
+              {isSeeding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Seed Sample Products
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will add all sample products to your database, potentially creating duplicates if they already exist. This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleSeed}>Continue</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => setSelectedProduct(null)}>Create Product</Button>
@@ -513,3 +541,5 @@ export default function AdminDashboard() {
     </Tabs>
   );
 }
+
+    
