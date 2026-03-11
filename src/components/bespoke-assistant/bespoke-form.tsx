@@ -42,6 +42,50 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
   );
 }
 
+const resizeImage = (file: File, maxWidth: number, maxHeight: number, quality: number): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            if (!e.target?.result) {
+                return reject(new Error("FileReader did not return a result."));
+            }
+            const img = new window.Image();
+            img.onload = () => {
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > maxWidth) {
+                        height *= maxWidth / width;
+                        width = maxWidth;
+                    }
+                } else {
+                    if (height > maxHeight) {
+                        width *= maxHeight / height;
+                        height = maxHeight;
+                    }
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    return reject(new Error('Could not get canvas context'));
+                }
+                ctx.drawImage(img, 0, 0, width, height);
+
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = e.target.result as string;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+};
+
+
 function BespokeAssistantFormInner() {
   const { user } = useUser();
   const firestore = useFirestore();
@@ -96,20 +140,37 @@ function BespokeAssistantFormInner() {
     }
   }, [state, toast, user, firestore, hasActiveSubscription, isAdmin]);
 
-  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        setPhotoPreview(result);
-        setPhotoDataUri(result);
-      };
-      reader.readAsDataURL(file);
+      if (file.size > 25 * 1024 * 1024) { // 25MB limit
+          toast({
+              title: "Image too large",
+              description: "Please upload an image smaller than 25MB.",
+              variant: "destructive",
+          });
+          return;
+      }
+      try {
+        setPhotoPreview(URL.createObjectURL(file)); // Show original image preview immediately
+        const resizedDataUri = await resizeImage(file, 1024, 1024, 0.8);
+        setPhotoDataUri(resizedDataUri);
+      } catch (error) {
+        console.error("Image resizing failed:", error);
+        toast({
+            title: "Error processing image",
+            description: "Could not process the selected image. Please try another one.",
+            variant: "destructive",
+        });
+        clearPhoto();
+      }
     }
   };
   
   const clearPhoto = () => {
+    if (photoPreview) {
+      URL.revokeObjectURL(photoPreview);
+    }
     setPhotoPreview(null);
     setPhotoDataUri(null);
     if(fileInputRef.current) {
@@ -354,3 +415,5 @@ export default function BespokeAssistantForm() {
     </React.Suspense>
   )
 }
+
+    
