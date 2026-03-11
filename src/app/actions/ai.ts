@@ -1,10 +1,12 @@
 
 "use server";
 
-import { personalizedOutfitRecommendations, PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
+import { personalizedOutfitRecommendations } from "@/ai/flows/personalized-outfit-recommendations-flow";
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
+import { revalidatePath } from 'next/cache';
+
 
 const InputSchema = z.object({
   userId: z.string().optional(),
@@ -24,7 +26,7 @@ export type FormState = {
   message: string;
   recommendations?: Recommendation[];
   fields?: Record<string, string>;
-  originalInput?: PersonalizedOutfitRecommendationsInput;
+  originalInput?: z.infer<typeof InputSchema>;
 };
 
 export async function getAIRecommendations(
@@ -63,14 +65,28 @@ export async function getAIRecommendations(
       };
     }
 
-    // The client will now be responsible for incrementing the count upon success.
-    // We still increment on the server as a fallback, but wrap it in a try/catch
-    // so that a backend auth failure doesn't crash the user's experience.
     try {
         const userRef = adminDb.collection('users').doc(userId);
         await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
     } catch (dbError) {
         console.warn(`AI generation count for user ${userId} may not have been incremented due to a backend issue:`, dbError);
+    }
+
+    try {
+      const historyRef = adminDb.collection('users').doc(userId).collection('aiHistory').doc();
+      await historyRef.set({
+        id: historyRef.id,
+        userId: userId,
+        createdAt: FieldValue.serverTimestamp(),
+        assistant: 'doam' as const,
+        title: `Style for: ${validatedFields.data.occasion}`,
+        isPinned: false,
+        prompt: validatedFields.data,
+        output: result,
+      });
+      revalidatePath('/profile');
+    } catch (historyError) {
+      console.error("Failed to save AI history:", historyError);
     }
 
     return { 

@@ -6,8 +6,8 @@ import React, { useActionState, useEffect, useState, useMemo } from "react";
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from "next/link";
-import { ArrowRight, Bot, Loader, Clock, ImageIcon, Save, Zap } from "lucide-react";
-import { getAIRecommendations, FormState, Recommendation } from "@/app/actions/ai";
+import { ArrowRight, Bot, Loader, Clock, ImageIcon, Zap } from "lucide-react";
+import { getAIRecommendations, FormState } from "@/app/actions/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -20,8 +20,6 @@ import { Skeleton } from "../ui/skeleton";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, updateDoc, increment } from 'firebase/firestore';
 import { type UserProfile } from '@/lib/types';
-import { saveCreation } from "@/app/actions/creations";
-import { PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
 import { useSubscription } from "@/hooks/use-subscription";
 import { useAdmin } from "@/hooks/use-admin";
 
@@ -65,39 +63,6 @@ function RecommendationSkeleton() {
         </div>
       </CardContent>
     </Card>
-  );
-}
-
-function SaveButton({ originalInput, recommendation }: { originalInput: PersonalizedOutfitRecommendationsInput, recommendation: Recommendation }) {
-  const { user } = useUser();
-  const { toast } = useToast();
-  const [isSaving, setIsSaving] = useState(false);
-
-  const handleSave = async () => {
-    if (!user) {
-      toast({ title: 'Please sign in to save creations.', variant: 'destructive' });
-      return;
-    }
-    setIsSaving(true);
-    const result = await saveCreation({
-      userId: user.uid,
-      originalPrompt: originalInput,
-      recommendation,
-    });
-
-    if (result.success) {
-      toast({ title: result.message });
-    } else {
-      toast({ title: 'Error', description: result.message, variant: 'destructive' });
-    }
-    setIsSaving(false);
-  };
-
-  return (
-    <Button variant="outline" size="sm" onClick={handleSave} disabled={isSaving}>
-       {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-      Save
-    </Button>
   );
 }
 
@@ -165,7 +130,6 @@ function ResultsDisplay({ state }: { state: FormState }) {
                       <Bot className="w-6 h-6 text-secondary" />
                       <span>{rec.outfitName}</span>
                     </CardTitle>
-                    {state.originalInput && <SaveButton originalInput={state.originalInput} recommendation={rec} />}
                   </CardHeader>
                   <div className="space-y-4 flex-grow">
                     <p className="text-muted-foreground">{rec.description}</p>

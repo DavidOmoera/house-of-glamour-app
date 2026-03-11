@@ -157,18 +157,18 @@ service cloud.firestore {
 
       /**
        * @description
-       *   Stores AI-generated outfit recommendations saved by a user.
-       *   Users can manage their own saved creations.
-       * @path /users/{userId}/savedCreations/{creationId}
-       * @allow (list) User 'user123' listing their own saved creations.
-       * @deny (get) User 'user456' attempting to read a creation belonging to 'user123'.
+       *   Stores a user's AI generation history.
+       *   Users can manage their own history items.
+       * @path /users/{userId}/aiHistory/{historyId}
+       * @allow (list) User 'user123' listing their own history.
+       * @deny (get) User 'user456' attempting to read a history item belonging to 'user123'.
        * @principle Enforces document ownership within a user's private data subcollection.
        */
-      match /savedCreations/{creationId} {
+      match /aiHistory/{historyId} {
         allow get, list: if isOwner(userId);
         allow create: if isCreatingOwnContent(userId);
-        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
-        allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
+        allow update: if isOwner(userId) && isExistingDoc() && isUserIdImmutable();
+        allow delete: if isOwner(userId) && isExistingDoc();
       }
 
       /**
@@ -395,5 +395,3 @@ service cloud.firestore {
     }
   }
 }
-
-  

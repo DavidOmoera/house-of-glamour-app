@@ -644,36 +644,22 @@
         "status"
       ]
     },
-    "SavedCreation": {
+    "AiHistory": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "SavedCreation",
+      "title": "AiHistory",
       "type": "object",
-      "description": "Represents an AI outfit recommendation that a user has saved to their profile.",
+      "description": "Represents one interaction with an AI assistant, saved for the user's history.",
       "properties": {
         "id": { "type": "string" },
         "userId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
-        "originalPrompt": {
-          "type": "object",
-          "properties": {
-            "occasion": { "type": "string" },
-            "stylePreferences": { "type": "string" }
-          },
-          "required": ["occasion", "stylePreferences"]
-        },
-        "recommendation": {
-          "type": "object",
-          "properties": {
-            "outfitName": { "type": "string" },
-            "description": { "type": "string" },
-            "suggestedItems": { "type": "array", "items": { "type": "string" } },
-            "collectionTags": { "type": "array", "items": { "type": "string" } },
-            "images": { "type": "array", "items": { "type": "string", "format": "uri" } }
-          },
-          "required": ["outfitName", "description"]
-        }
+        "assistant": { "type": "string", "enum": ["doam", "bespoke"] },
+        "title": { "type": "string", "description": "A user-editable title for the history item." },
+        "isPinned": { "type": "boolean", "default": false },
+        "prompt": { "type": "object", "description": "The input prompt sent to the AI assistant." },
+        "output": { "type": "object", "description": "The output received from the AI assistant." }
       },
-      "required": ["id", "userId", "createdAt", "originalPrompt", "recommendation"]
+      "required": ["id", "userId", "createdAt", "assistant", "title", "prompt", "output"]
     },
     "Subscription": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -983,21 +969,21 @@
         }
       },
       {
-        "path": "/users/{userId}/savedCreations/{creationId}",
+        "path": "/users/{userId}/aiHistory/{historyId}",
         "definition": {
-          "entityName": "SavedCreation",
+          "entityName": "AiHistory",
           "schema": {
-            "$ref": "#/backend/entities/SavedCreation"
+            "$ref": "#/backend/entities/AiHistory"
           },
-          "description": "Stores AI-generated outfit recommendations saved by a user. Only the user who saved the creation can read, write, or delete it.",
+          "description": "Stores a user's AI generation history. Users can manage their own history items.",
           "params": [
             {
               "name": "userId",
               "description": "The unique ID of the user."
             },
             {
-              "name": "creationId",
-              "description": "The unique ID of the saved creation."
+              "name": "historyId",
+              "description": "The unique ID of the history item."
             }
           ]
         }

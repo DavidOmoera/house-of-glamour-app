@@ -5,6 +5,7 @@ import { bespokeDesignAssistant, BespokeDesignAssistantInput, BespokeDesignAssis
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
+import { revalidatePath } from 'next/cache';
 
 const InputSchema = z.object({
   userId: z.string().optional(),
@@ -82,9 +83,6 @@ export async function getBespokeSuggestions(
   try {
     const result = await bespokeDesignAssistant(validatedFields.data as BespokeDesignAssistantInput);
 
-    // The client will now be responsible for incrementing the count upon success.
-    // We still increment on the server as a fallback, but wrap it in a try/catch
-    // so that a backend auth failure doesn't crash the user's experience.
     try {
         const userRef = adminDb.collection('users').doc(userId);
         await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
@@ -94,6 +92,23 @@ export async function getBespokeSuggestions(
 
     if (!result) {
       return { message: "Sorry, we couldn't generate suggestions at this time. Please try again." };
+    }
+
+    try {
+      const historyRef = adminDb.collection('users').doc(userId).collection('aiHistory').doc();
+      await historyRef.set({
+        id: historyRef.id,
+        userId: userId,
+        createdAt: FieldValue.serverTimestamp(),
+        assistant: 'bespoke' as const,
+        title: `Bespoke: ${validatedFields.data.userDescription.substring(0, 30)}...`,
+        isPinned: false,
+        prompt: validatedFields.data,
+        output: result,
+      });
+      revalidatePath('/profile');
+    } catch (historyError) {
+      console.error("Failed to save Bespoke history:", historyError);
     }
     
     return { message: "success", suggestions: result };
