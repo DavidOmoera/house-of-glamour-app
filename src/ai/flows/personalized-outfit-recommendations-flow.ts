@@ -77,7 +77,7 @@ For each recommendation, provide:
 2. A description of the outfit and its style.
 3. A list of suggested items.
 4. Relevant collection tags (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").
-5. A detailed and highly descriptive prompt for the 'gemini-2.5-flash-image' model. The prompt must create a photorealistic, editorial-style photograph of a model wearing the outfit. Describe the model's pose, the background (e.g., clean, minimalist studio with soft lighting), the fabric texture, and the overall mood. Be specific and evocative.
+5. A detailed and highly descriptive prompt for an image generation model like Imagen. The prompt must create a photorealistic, editorial-style photograph of a model wearing the outfit. Describe the model's pose, the background (e.g., clean, minimalist studio with soft lighting), the fabric texture, and the overall mood. Be specific and evocative.
 
 Occasion: {{{occasion}}}
 Style Preferences: {{{stylePreferences}}}`,
@@ -102,12 +102,8 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
           // Use the dedicated, AI-generated image prompt for higher reliability
           const imagePromises = Array.from({ length: 2 }).map(() =>
             ai.generate({
-              model: 'googleai/gemini-2.5-flash-image',
-              prompt: [{ text: rec.imagePrompt }],
-              config: {
-                // Gemini 2.5 Flash Image requires this config
-                responseModalities: ['TEXT', 'IMAGE'],
-              },
+              model: 'googleai/imagen-4.0-fast-generate-001',
+              prompt: rec.imagePrompt,
             })
           );
           
