@@ -1,11 +1,10 @@
 
 "use server";
 
-import { personalizedOutfitRecommendations } from "@/ai/flows/personalized-outfit-recommendations-flow";
+import { personalizedOutfitRecommendations, PersonalizedOutfitRecommendationsOutput } from "@/ai/flows/personalized-outfit-recommendations-flow";
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
-import { revalidatePath } from 'next/cache';
 
 
 const InputSchema = z.object({
@@ -74,8 +73,7 @@ export async function getAIRecommendations(
 
     try {
       // Create a version of the output without the large image data URI to avoid exceeding document size limits.
-      const outputForHistory = {
-        ...result,
+      const outputForHistory: PersonalizedOutfitRecommendationsOutput = {
         recommendations: result.recommendations.map(rec => {
           const { images, ...rest } = rec;
           // Store an empty array for images in the history document.
@@ -95,7 +93,6 @@ export async function getAIRecommendations(
         prompt: validatedFields.data,
         output: outputForHistory,
       });
-      revalidatePath('/profile');
     } catch (historyError) {
       console.error("Failed to save AI history:", historyError);
       // Don't block the user, just log the error. The recommendations will still be shown.

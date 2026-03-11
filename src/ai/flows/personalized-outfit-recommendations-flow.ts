@@ -95,51 +95,43 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
       throw new Error("The AI model failed to generate text recommendations. Please try again.");
     }
 
-    const recommendationsWithImages = await Promise.all(
-      textOutput.recommendations.map(async (rec) => {
-        let imageUrls: string[] = [];
-        try {
-          // Use the dedicated, AI-generated image prompt for higher reliability
-          const imagePromises = Array.from({ length: 2 }).map(() =>
-            ai.generate({
-              model: 'googleai/imagen-4.0-fast-generate-001',
-              prompt: rec.imagePrompt,
-              config: {
-                safetySettings: [
-                  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-                  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-                  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-                  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-                ],
-              },
-            })
-          );
-          
-          const imageResults = await Promise.allSettled(imagePromises);
+    const recommendationsWithImages = [];
 
-          imageUrls = imageResults
-            .filter(res => res.status === 'fulfilled' && res.value.media?.url)
-            .map(res => (res as PromiseFulfilledResult<any>).value.media.url);
-          
-          imageResults.forEach(res => {
-            if (res.status === 'rejected') {
-              console.error(`An image generation failed for recommendation "${rec.outfitName}":`, res.reason);
-            }
-          });
+    for (const rec of textOutput.recommendations) {
+      let imageUrls: string[] = [];
+      try {
+        // Generate only ONE image per recommendation to reduce load and avoid rate limits.
+        const imageResult = await ai.generate({
+          model: 'googleai/imagen-4.0-fast-generate-001',
+          prompt: rec.imagePrompt,
+          config: {
+            safetySettings: [
+              { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+            ],
+          },
+        });
 
-        } catch (error) {
-            console.error(`A critical error occurred during the image generation process for "${rec.outfitName}":`, error);
+        if (imageResult.media?.url) {
+          imageUrls.push(imageResult.media.url);
+        } else {
+          console.warn(`Image generation for "${rec.outfitName}" produced no media URL. Finish reason: ${imageResult.finishReason}`);
         }
 
-        // We are removing the imagePrompt from the final output that goes to the client.
-        const { imagePrompt, ...recommendationWithoutPrompt } = rec;
+      } catch (error: any) {
+        console.error(`A critical error occurred during the image generation process for "${rec.outfitName}":`, error.message || error);
+      }
 
-        return {
-          ...recommendationWithoutPrompt,
-          images: imageUrls,
-        };
-      })
-    );
+      // We are removing the imagePrompt from the final output that goes to the client.
+      const { imagePrompt, ...recommendationWithoutPrompt } = rec;
+
+      recommendationsWithImages.push({
+        ...recommendationWithoutPrompt,
+        images: imageUrls,
+      });
+    }
 
     return { recommendations: recommendationsWithImages };
   }
