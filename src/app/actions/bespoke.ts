@@ -95,6 +95,9 @@ export async function getBespokeSuggestions(
     }
 
     try {
+      // Create a version of the prompt without the large photo data to avoid exceeding document size limits.
+      const { photoDataUri, ...promptForHistory } = validatedFields.data;
+
       const historyRef = adminDb.collection('users').doc(userId).collection('aiHistory').doc();
       await historyRef.set({
         id: historyRef.id,
@@ -103,11 +106,10 @@ export async function getBespokeSuggestions(
         assistant: 'bespoke' as const,
         title: `Bespoke: ${validatedFields.data.userDescription.substring(0, 30)}...`,
         isPinned: false,
-        prompt: validatedFields.data,
+        prompt: promptForHistory,
         output: result,
       });
       revalidatePath('/profile');
-      revalidatePath('/bespoke-assistant');
     } catch (historyError) {
       console.error("Failed to save Bespoke history:", historyError);
     }

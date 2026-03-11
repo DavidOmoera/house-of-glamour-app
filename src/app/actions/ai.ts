@@ -96,7 +96,6 @@ export async function getAIRecommendations(
         output: outputForHistory,
       });
       revalidatePath('/profile');
-      revalidatePath('/style-assistant');
     } catch (historyError) {
       console.error("Failed to save AI history:", historyError);
       // Don't block the user, just log the error. The recommendations will still be shown.
