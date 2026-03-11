@@ -158,17 +158,17 @@ service cloud.firestore {
       /**
        * @description
        *   Stores a user's AI generation history.
-       *   Users can manage their own history items.
+       *   Users can manage their own history items. Admins can also view.
        * @path /users/{userId}/aiHistory/{historyId}
        * @allow (list) User 'user123' listing their own history.
        * @deny (get) User 'user456' attempting to read a history item belonging to 'user123'.
        * @principle Enforces document ownership within a user's private data subcollection.
        */
       match /aiHistory/{historyId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isCreatingOwnContent(userId);
-        allow update: if isOwner(userId) && isExistingDoc() && isUserIdImmutable();
-        allow delete: if isOwner(userId) && isExistingDoc();
+        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isUserIdImmutable();
+        allow delete: if (isOwner(userId) || isAdmin()) && isExistingDoc();
       }
 
       /**
