@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { updateHistoryItem, deleteHistoryItem } from '@/app/actions/history';
+import { updateHistoryItem, deleteHistoryItem } from '@/app/actions/creations';
 import { AiHistory } from '@/lib/types';
 import { PersonalizedOutfitRecommendationsInput, PersonalizedOutfitRecommendationsOutput } from '@/ai/flows/personalized-outfit-recommendations-flow';
 import { BespokeDesignAssistantInput, BespokeDesignAssistantOutput } from '@/ai/flows/bespoke-design-assistant';
