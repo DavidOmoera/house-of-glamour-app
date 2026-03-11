@@ -59,7 +59,7 @@ const TextRecommendationSchema = z.object({
     .describe('A list of specific items from House Of Glamour\'s collections that compose the outfit.'),
   collectionTags:
     z.array(z.string()).describe('Tags indicating which House Of Glamour collections the items belong to (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").'),
-  imagePrompt: z.string().describe('A concise, descriptive prompt for an image generation model to create a photorealistic, editorial-style photograph of this outfit on a model. The prompt should be detailed and focused on visual elements.'),
+  imagePrompt: z.string().describe('A detailed, photorealistic prompt for an image generation model. Describe a model wearing the outfit. Focus on visual details: the clothing, the fabric, the setting (e.g., minimalist studio, outdoor). Be specific and evocative to ensure a high-quality, editorial-style photograph.'),
 });
 
 const textPrompt = ai.definePrompt({
@@ -77,7 +77,7 @@ For each recommendation, provide:
 2. A description of the outfit and its style.
 3. A list of suggested items.
 4. Relevant collection tags (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").
-5. A detailed, concise, and visually-focused prompt for an image generation model. This prompt should describe a photorealistic, editorial-style photograph of a model wearing the outfit in a clean, minimalist studio setting.
+5. A detailed and highly descriptive prompt for the 'gemini-2.5-flash-image' model. The prompt must create a photorealistic, editorial-style photograph of a model wearing the outfit. Describe the model's pose, the background (e.g., clean, minimalist studio with soft lighting), the fabric texture, and the overall mood. Be specific and evocative.
 
 Occasion: {{{occasion}}}
 Style Preferences: {{{stylePreferences}}}`,
@@ -102,11 +102,12 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
           // Use the dedicated, AI-generated image prompt for higher reliability
           const imagePromises = Array.from({ length: 2 }).map(() =>
             ai.generate({
-              model: 'googleai/imagen-4.0-fast-generate-001',
-              prompt: rec.imagePrompt, // Using the new, reliable prompt
+              model: 'googleai/gemini-2.5-flash-image',
+              prompt: [{ text: rec.imagePrompt }],
               config: {
-                aspectRatio: '3:4' // Portrait aspect ratio for fashion shots
-              }
+                // Gemini 2.5 Flash Image requires this config
+                responseModalities: ['TEXT', 'IMAGE'],
+              },
             })
           );
           
