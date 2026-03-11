@@ -1,11 +1,11 @@
 
 "use server";
 
-import { personalizedOutfitRecommendations, PersonalizedOutfitRecommendationsOutput } from "@/ai/flows/personalized-outfit-recommendations-flow";
+import { personalizedOutfitRecommendations, PersonalizedOutfitRecommendationsOutput as FlowOutput, PersonalizedOutfitRecommendationsInput } from "@/ai/flows/personalized-outfit-recommendations-flow";
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
-
+import { ai } from "@/ai/genkit";
 
 const InputSchema = z.object({
   userId: z.string().optional(),
@@ -13,6 +13,7 @@ const InputSchema = z.object({
   stylePreferences: z.string().min(3, "Please describe your style preferences."),
 });
 
+// This is the final shape of the data returned to the client, including images.
 export type Recommendation = {
   outfitName: string;
   description: string;
@@ -55,33 +56,19 @@ export async function getAIRecommendations(
   }
 
   try {
-    const result = await personalizedOutfitRecommendations(validatedFields.data);
+    // 1. Get text-only recommendations from the flow
+    const textResult = await personalizedOutfitRecommendations(validatedFields.data);
     
-    if (!result || !result.recommendations || result.recommendations.length === 0) {
+    if (!textResult || !textResult.recommendations || textResult.recommendations.length === 0) {
       return { 
         message: "Sorry, we couldn't generate recommendations at this time. Please try again.",
         originalInput: validatedFields.data 
       };
     }
 
+    // 2. Save history to Firestore IMMEDIATELY, before image generation.
+    // This makes the history feature more reliable.
     try {
-        const userRef = adminDb.collection('users').doc(userId);
-        await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
-    } catch (dbError) {
-        console.warn(`AI generation count for user ${userId} may not have been incremented due to a backend issue:`, dbError);
-    }
-
-    try {
-      // Create a version of the output without the large image data URI to avoid exceeding document size limits.
-      const outputForHistory: PersonalizedOutfitRecommendationsOutput = {
-        recommendations: result.recommendations.map(rec => {
-          const { images, ...rest } = rec;
-          // Store an empty array for images in the history document.
-          // The full image data is still returned to the UI for the current session.
-          return { ...rest, images: [] }; 
-        }),
-      };
-
       const historyRef = adminDb.collection('users').doc(userId).collection('aiHistory').doc();
       await historyRef.set({
         id: historyRef.id,
@@ -91,16 +78,57 @@ export async function getAIRecommendations(
         title: `Style for: ${validatedFields.data.occasion}`,
         isPinned: false,
         prompt: validatedFields.data,
-        output: outputForHistory,
+        output: textResult, // Save the text-only result
       });
+
+      // Increment the user's generation count now that history is saved.
+      const userRef = adminDb.collection('users').doc(userId);
+      await userRef.update({ aiGenerationsUsed: FieldValue.increment(1) });
     } catch (historyError) {
       console.error("Failed to save AI history:", historyError);
-      // Don't block the user, just log the error. The recommendations will still be shown.
+      // We log the error but don't block the user from seeing the results.
+      // This was the cause of the "No history" issue.
     }
 
+    // 3. Attempt to generate an image for each recommendation.
+    const recommendationsWithImages: Recommendation[] = [];
+
+    for (const rec of textResult.recommendations) {
+      let imageUrl: string | null = null;
+      try {
+        const imageResult = await ai.generate({
+          model: 'googleai/imagen-4.0-fast-generate-001',
+          prompt: rec.imagePrompt,
+           config: {
+            safetySettings: [
+              { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+            ],
+          },
+        });
+        
+        if (imageResult.media?.url) {
+          imageUrl = imageResult.media.url;
+        } else {
+          console.warn(`Image generation for "${rec.outfitName}" produced no media URL. Finish reason: ${imageResult.finishReason}`);
+        }
+      } catch (error: any) {
+        console.error(`A critical error occurred during the image generation process for "${rec.outfitName}":`, error.message || error);
+      }
+      
+      const { imagePrompt, ...recommendationWithoutPrompt } = rec;
+      recommendationsWithImages.push({
+        ...recommendationWithoutPrompt,
+        images: imageUrl ? [imageUrl] : [],
+      });
+    }
+
+    // 4. Return the full result (with any successful images) to the UI.
     return { 
       message: "success", 
-      recommendations: result.recommendations, // Return the original result with images to the UI.
+      recommendations: recommendationsWithImages,
       originalInput: validatedFields.data 
     };
 

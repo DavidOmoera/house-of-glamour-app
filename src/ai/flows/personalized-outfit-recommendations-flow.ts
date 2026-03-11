@@ -24,33 +24,9 @@ export type PersonalizedOutfitRecommendationsInput = z.infer<
   typeof PersonalizedOutfitRecommendationsInputSchema
 >;
 
-const PersonalizedOutfitRecommendationsOutputSchema = z.object({
-  recommendations: z.array(
-    z.object({
-      outfitName: z.string().describe('A catchy name for the recommended outfit.'),
-      description:
-        z.string().describe('A detailed description of the recommended outfit, highlighting its style and suitability.'),
-      suggestedItems: z
-        .array(z.string())
-        .describe('A list of specific items from House Of Glamour\'s collections that compose the outfit.'),
-      collectionTags:
-        z.array(z.string()).describe('Tags indicating which House Of Glamour collections the items belong to (e.g., "Bespoke", "Ready-to-Wear", "Wedding Guest").'),
-      images: z.array(z.string()).describe('An array of generated image data URIs for the outfit.'),
-    })
-  ).describe('An array of personalized outfit recommendations.'),
-});
-export type PersonalizedOutfitRecommendationsOutput = z.infer<
-  typeof PersonalizedOutfitRecommendationsOutputSchema
->;
-
-export async function personalizedOutfitRecommendations(
-  input: PersonalizedOutfitRecommendationsInput
-): Promise<PersonalizedOutfitRecommendationsOutput> {
-  return personalizedOutfitRecommendationsFlow(input);
-}
-
-// This schema is for the text-only generation step
-const TextRecommendationSchema = z.object({
+// This schema defines the text-only recommendation, which is the direct output of this flow.
+// The image generation will be handled separately by the server action that calls this flow.
+const RecommendationWithImagePromptSchema = z.object({
   outfitName: z.string().describe('A catchy name for the recommended outfit.'),
   description:
     z.string().describe('A detailed description of the recommended outfit, highlighting its style and suitability.'),
@@ -62,12 +38,23 @@ const TextRecommendationSchema = z.object({
   imagePrompt: z.string().describe('A detailed, photorealistic prompt for an image generation model. Describe a model wearing the outfit. Focus on visual details: the clothing, the fabric, the setting (e.g., minimalist studio, outdoor). Be specific and evocative to ensure a high-quality, editorial-style photograph.'),
 });
 
+// The final output schema for THIS flow is just the text recommendations.
+const FlowOutputSchema = z.object({
+  recommendations: z.array(RecommendationWithImagePromptSchema),
+});
+export type PersonalizedOutfitRecommendationsOutput = z.infer<typeof FlowOutputSchema>;
+
+
+export async function personalizedOutfitRecommendations(
+  input: PersonalizedOutfitRecommendationsInput
+): Promise<PersonalizedOutfitRecommendationsOutput> {
+  return personalizedOutfitRecommendationsFlow(input);
+}
+
 const textPrompt = ai.definePrompt({
   name: 'personalizedOutfitRecommendationsTextPrompt',
   input: {schema: PersonalizedOutfitRecommendationsInputSchema},
-  output: {schema: z.object({
-      recommendations: z.array(TextRecommendationSchema),
-  })},
+  output: {schema: FlowOutputSchema},
   prompt: `You are Doam, an expert fashion stylist for House Of Glamour, a high-end fashion brand specializing in bespoke, ready-to-wear, and wedding guest attire. Your goal is to provide personalized outfit recommendations to customers.
 
 Based on the user's occasion and style preferences, suggest 2 complete outfits from House Of Glamour's collections.
@@ -87,52 +74,14 @@ const personalizedOutfitRecommendationsFlow = ai.defineFlow(
   {
     name: 'personalizedOutfitRecommendationsFlow',
     inputSchema: PersonalizedOutfitRecommendationsInputSchema,
-    outputSchema: PersonalizedOutfitRecommendationsOutputSchema,
+    outputSchema: FlowOutputSchema,
   },
   async input => {
-    const { output: textOutput } = await textPrompt(input);
-    if (!textOutput || !textOutput.recommendations) {
+    const { output } = await textPrompt(input);
+    if (!output || !output.recommendations) {
       throw new Error("The AI model failed to generate text recommendations. Please try again.");
     }
-
-    const recommendationsWithImages = [];
-
-    for (const rec of textOutput.recommendations) {
-      let imageUrls: string[] = [];
-      try {
-        // Generate only ONE image per recommendation to reduce load and avoid rate limits.
-        const imageResult = await ai.generate({
-          model: 'googleai/imagen-4.0-fast-generate-001',
-          prompt: rec.imagePrompt,
-          config: {
-            safetySettings: [
-              { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-              { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-              { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-              { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-            ],
-          },
-        });
-
-        if (imageResult.media?.url) {
-          imageUrls.push(imageResult.media.url);
-        } else {
-          console.warn(`Image generation for "${rec.outfitName}" produced no media URL. Finish reason: ${imageResult.finishReason}`);
-        }
-
-      } catch (error: any) {
-        console.error(`A critical error occurred during the image generation process for "${rec.outfitName}":`, error.message || error);
-      }
-
-      // We are removing the imagePrompt from the final output that goes to the client.
-      const { imagePrompt, ...recommendationWithoutPrompt } = rec;
-
-      recommendationsWithImages.push({
-        ...recommendationWithoutPrompt,
-        images: imageUrls,
-      });
-    }
-
-    return { recommendations: recommendationsWithImages };
+    // This flow now ONLY returns text recommendations and the prompts for image generation.
+    return output;
   }
 );
