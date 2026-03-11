@@ -73,6 +73,17 @@ export async function getAIRecommendations(
     }
 
     try {
+      // Create a version of the output without the large image data URI to avoid exceeding document size limits.
+      const outputForHistory = {
+        ...result,
+        recommendations: result.recommendations.map(rec => {
+          const { images, ...rest } = rec;
+          // Store an empty array for images in the history document.
+          // The full image data is still returned to the UI for the current session.
+          return { ...rest, images: [] }; 
+        }),
+      };
+
       const historyRef = adminDb.collection('users').doc(userId).collection('aiHistory').doc();
       await historyRef.set({
         id: historyRef.id,
@@ -82,16 +93,18 @@ export async function getAIRecommendations(
         title: `Style for: ${validatedFields.data.occasion}`,
         isPinned: false,
         prompt: validatedFields.data,
-        output: result,
+        output: outputForHistory,
       });
       revalidatePath('/profile');
+      revalidatePath('/style-assistant');
     } catch (historyError) {
       console.error("Failed to save AI history:", historyError);
+      // Don't block the user, just log the error. The recommendations will still be shown.
     }
 
     return { 
       message: "success", 
-      recommendations: result.recommendations,
+      recommendations: result.recommendations, // Return the original result with images to the UI.
       originalInput: validatedFields.data 
     };
 

@@ -107,6 +107,7 @@ export async function getBespokeSuggestions(
         output: result,
       });
       revalidatePath('/profile');
+      revalidatePath('/bespoke-assistant');
     } catch (historyError) {
       console.error("Failed to save Bespoke history:", historyError);
     }
