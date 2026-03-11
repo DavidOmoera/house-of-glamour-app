@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useMemo, useState, useEffect, type ReactNode } from 'react';
@@ -59,7 +58,7 @@ function CurrencyProvider({ children }: { children: ReactNode }) {
           setCurrency('NGN'); // Default to NGN
         }
       } catch (error) {
-        console.error('Failed to fetch location, defaulting to NGN:', error);
+        console.warn('Could not fetch location for currency conversion, defaulting to NGN. This is expected in some environments and will not affect functionality.', error);
         setLocation(defaultLocation);
         setCurrency('NGN');
       } finally {
