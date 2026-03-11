@@ -62,7 +62,7 @@ export default function ProfilePage() {
       
       <Separator className="my-12" />
 
-      <HistoryList />
+      <HistoryList title="My AI History" />
     </div>
   );
 }
